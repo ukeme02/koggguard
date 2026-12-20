@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://ukeme02.github.io/koggguard/">
+  <meta name="theme-color" content="#12604d">
+  <meta property="og:title" content="koggguard — Recover lost drafts">
+  <meta property="og:description" content="Find a lost paragraph, compare versions and keep your newer edits. Try the free browser demo.">
+  <meta property="og:image" content="https://ukeme02.github.io/koggguard/share.png">
+  <title>koggguard — Recover lost drafts in your browser</title>
+  <meta name="description" content="Accidentally closed a tab? koggguard saves drafts in your browser and lets you restore a reply, form or post. Try the recovery demo.">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6M12 8v5l3 1"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z"/></symbol>
+  </svg>
+  <header class="wrap topbar">
+    <a class="brand" href="#top"><img width="33" height="37" src="mark.svg" alt="">koggguard</a>
+    <nav aria-label="Main">
+      <a href="#demo">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="button small" href="#install">Get koggguard <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </header>
+  <main>
+    <section class="wrap hero">
+      <div class="intro">
+        <h1>Lost your draft?<br><em>Get it back.<svg viewBox="0 0 350 22" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 17Q100 -6 289 4Q332 6 348 11Q285 6 197 9Q90 11 2 20Z" fill="#dc7c48"/>
+          <path d="M93 17Q180 9 257 13Q289 13 318 16Q180 12 93 19Z" fill="#dc7c48"/>
+        </svg></em></h1>
+        <p>Closed a tab mid-reply? Turn on draft saving to recover your words, right down to a missing paragraph.</p>
+        <div class="actions">
+          <a class="button" href="#install"><svg class="chrome" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a11.6 11.6 0 0 1 20 0H12a6 6 0 0 0-5.9 5.2ZM23 8a11.6 11.6 0 0 1-9.8 15.5l5-8.6A6.3 6.3 0 0 0 17 8ZM10.8 23.5A11.6 11.6 0 0 1 1.1 8l5 8.2a6.3 6.3 0 0 0 7 2Z"/><circle cx="12" cy="12" r="4.3"/></svg>Get it for Chrome</a>
+          <a class="demo-link" href="#demo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path class="play" d="m10 8 6 4-6 4Z"/></svg>Try the demo</a>
+        </div>
+        <p class="meta"><svg aria-hidden="true"><use href="#lock"/></svg> Local storage <b>·</b> No account <b>·</b> Free beta</p>
+      </div>
+      <div class="art" aria-hidden="true">
+        <svg class="flight" viewBox="0 0 650 480">
+          <path d="M683 330C589 360 500 255 446 321C390 392 539 401 510 335C480 265 400 453 230 401" fill="none" stroke="#6c9385" stroke-dasharray="7 8" stroke-width="1.9" stroke-linecap="round"/>
+          <use href="#star" x="93" y="96" width="34" height="34" fill="#d66c39"/>
+          <use href="#star" x="71" y="125" width="15" height="15" fill="#d66c39"/>
+          <use href="#star" x="575" y="246" width="20" height="20" fill="#12604d"/>
+        </svg>
+        <img src="swallow.png" alt="" width="1536" height="1024" fetchpriority="high">
+      </div>
+    </section>
+
+    <section class="wrap demo" id="demo" aria-labelledby="demo-title">
+      <div class="demo-copy">
+        <div class="tag">Interactive demo</div>
+        <h2 id="demo-title">Go ahead.<br> <em>Lose a draft.</em></h2>
+        <p>Edit the sample reply, then simulate a tab closing. See how it feels to get your words back.</p>
+        <p class="note">This demo keeps text in memory until you reload or reset it.</p>
+      </div>
+      <div class="window">
+        <div class="window-top"><i></i><i></i><i></i><strong>New reply</strong><span id="state" role="status">Draft saved</span></div>
+        <label for="draft">Your message</label>
+        <textarea id="draft" data-typoguard-ignore spellcheck="false" autocomplete="off" maxlength="10000" placeholder="Write a sample reply…">Hey Sam,
+
+I found that book we talked about. I left a note on page 42 so you’ll know exactly where to start.</textarea>
+        <div class="demo-controls">
+          <button type="button" id="reset">Reset</button>
+          <button type="button" id="simulate" class="button small">Simulate tab closing <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="button" id="recover" class="button small" hidden><svg aria-hidden="true"><use href="#return"/></svg>Restore draft</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap benefits" id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Your writing stays <em>with you.</em></h2>
+      <div class="features">
+        <article>
+          <svg aria-hidden="true"><use href="#lock"/></svg>
+          <h3>Saved on this device</h3>
+          <p>Work offline by default. Turn on the local vault to encrypt drafts and the clips you choose to save.</p>
+        </article>
+        <article>
+          <svg aria-hidden="true"><use href="#return"/></svg>
+          <h3>Rescue a paragraph</h3>
+          <p>Search by phrase, site or date. Compare two versions and insert just the missing lines at your cursor.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m6 0h9M3 18h9m6 0h3"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg>
+          <h3>Decide where it runs</h3>
+          <p>See when your draft was saved. Pause for 15 minutes, allow only selected sites or set a different expiry for each site.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap split" id="install" aria-labelledby="install-title">
+      <div>
+        <div class="tag">Chrome desktop · Beta 0.5.0</div>
+        <h2 id="install-title">Try <em>koggguard.</em></h2>
+        <p>Free for desktop Chrome. Install the ZIP manually, then choose which sites can save your drafts.</p>
+        <a class="button" href="koggguard-0.5.0.zip" download="koggguard-0.5.0.zip"><svg aria-hidden="true"><use href="#download"/></svg>Download beta ZIP</a>
+      </div>
+      <ol>
+        <li><strong>Extract the ZIP</strong><p>Keep the folder somewhere permanent.</p></li>
+        <li><strong>Open Chrome’s extensions page</strong><p>Enter <code>chrome://extensions</code> in the address bar, then turn on Developer mode.</p></li>
+        <li><strong>Select Load unpacked</strong><p>Choose the folder containing <code>manifest.json</code>.</p></li>
+        <li><strong>Turn on draft saving</strong><p>In Protection, choose your sites and select Enable capture. Reload any open tabs. <a class="inline" href="support.html">Read the setup guide</a></p></li>
+      </ol>
+    </section>
+    <section class="wrap split" id="companions" aria-labelledby="companions-title">
+      <div>
+        <div class="tag">Companion previews</div>
+        <h2 id="companions-title">Take a draft<br> <em>with you.</em></h2>
+      </div>
+      <div class="platforms">
+        <h3>Windows</h3>
+        <p>Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> while the app is running to find a draft. Preview text or a screenshot before saving it.</p>
+        <h3>Android</h3>
+        <p>Share text to koggguard or start a draft offline. Find it again by searching for a few words.</p>
+        <p><a class="inline" href="support.html#companions">About the developer builds and encrypted transfers →</a></p>
+      </div>
+    </section>
+    <section class="wrap split" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Good to <em>know.</em></h2>
+      <div>
+        <details><summary>What can I recover?</summary><p>Plain text you edited after enabling capture in a supported text area or editable region. Formatting, files, embedded frames and some custom editors are outside this beta. If a page has changed, use Copy text in History.</p></details>
+        <details><summary>When is my draft saved?</summary><p>Typically after a one-second pause, every five seconds while typing, and when leaving a field. Sudden crashes can lose recent edits. Empty fields won’t replace your last saved draft.</p></details>
+        <details><summary>How do I restore my writing?</summary><p>Reopen the same page. If koggguard finds a matching draft, choose Restore on the banner or press Alt + Shift + R while it’s visible. To recover just part of a draft, place your cursor, open History and choose Compare. Select the missing passages, then insert or copy them. Undo is available while the popup stays open and the field is unchanged.</p></details>
+        <details><summary>Does it save sensitive information?</summary><p>koggguard skips password inputs, fields it identifies as sensitive and a list of protected sites. It can’t recognize every private detail in ordinary text. Exclude sensitive sites before typing. Choose Library → Vault &amp; backups to encrypt local drafts and clips. Site rules stay readable. Locking the vault pauses saving.</p></details>
+        <details><summary>Can I save a screenshot?</summary><p>Yes. Open Library → Clipboard and paste a screenshot, choose an image or add text. Select Save clip to keep it. koggguard never monitors your clipboard in the background.</p></details>
+        <details><summary>How long are drafts kept?</summary><p>History keeps up to 100 versions per field, 500 fields and 5 MiB in total. Pin a version to keep it through expiry. A full library of pinned drafts can block new saves. Create an encrypted backup in Library or clear old drafts in the popup.</p></details>
+        <details><summary>Can I use it on my phone or another computer?</summary><p>On desktop, opt in to encrypted sync for pinned versions. Use the same extension ID, browser sync account and sync passphrase on each device. Each can share up to 22 KiB of pinned data. Ordinary history and clips stay local. The <a class="inline" href="support.html#companions">Android and Windows previews</a> exchange text through encrypted files.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img width="25" height="28" alt="" src="mark.svg">koggguard</a>
+    <a href="privacy.html">Privacy policy</a>
+    <a href="support.html">Support</a>
+    <a href="https://github.com/ukeme02/koggguard">Project on GitHub ↗</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>
