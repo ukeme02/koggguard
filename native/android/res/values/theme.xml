@@ -1,0 +1,11 @@
+<resources>
+    <style name="Notebook" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#12604d</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#fbf9f2</item>
+        <item name="android:statusBarColor">#fbf9f2</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">#fbf9f2</item>
+    </style>
+</resources>

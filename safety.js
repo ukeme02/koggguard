@@ -1,104 +1,109 @@
 /**
- * TypoGuard — Safety / Sensitive-Field Engine
- * Phase 4
- *
- * Responsibility:
- * Detect and block sensitive input fields from being captured.
- * Protects passwords, credit cards, secrets, tokens, and other PII.
- *
- * IMPORTANT:
- * This module does NOT:
- * - capture text
- * - store text
- * - communicate with external servers
+ * koggguard — sensitive-field detection. Inspect field metadata only.
+ * Never inspect a draft to decide whether to save it.
  */
 
-// Attribute patterns that indicate a sensitive field
 const SENSITIVE_ATTRIBUTES = [
-  // Input types
-  { attribute: 'type', value: 'password' },
-  { attribute: 'type', value: 'email' },
-  { attribute: 'type', value: 'tel' },
-  // Autocomplete values
-  { attribute: 'autocomplete', value: 'current-password' },
-  { attribute: 'autocomplete', value: 'new-password' },
-  { attribute: 'autocomplete', value: 'cc-number' },
-  { attribute: 'autocomplete', value: 'cc-exp' },
-  { attribute: 'autocomplete', value: 'cc-csc' },
-  { attribute: 'autocomplete', value: 'cc-type' },
-  { attribute: 'autocomplete', value: 'transaction-amount' },
-  { attribute: 'autocomplete', value: 'street-address' },
-  { attribute: 'autocomplete', value: 'postal-code' },
-  { attribute: 'autocomplete', value: 'cc-family-name' },
-  { attribute: 'autocomplete', value: 'cc-given-name' },
-  { attribute: 'autocomplete', value: 'cc-additional-name' },
-  // Name attribute keywords
-  { attribute: 'name', keyword: ['password', 'passwd', 'pass', 'pwd', 'secret', 'token', 'api-key', 'apikey', 'access-token', 'auth', 'credential', 'ssn', 'social-security', 'credit-card', 'creditcard', 'cc-number', 'cvv', 'cvc', 'pin'] },
-  // ID attribute keywords
-  { attribute: 'id', keyword: ['password', 'passwd', 'pass', 'pwd', 'secret', 'token', 'api-key', 'apikey', 'access-token', 'auth', 'credential', 'ssn', 'social-security', 'credit-card', 'creditcard', 'cc-number', 'cvv', 'cvc', 'pin'] },
-  // Placeholder keyword hints
-  { attribute: 'placeholder', keyword: ['password', 'secret', 'token', 'api key', 'access token', 'ssn', 'credit card', 'cvv', 'cvc', 'pin'] },
-  // ARIA label keyword hints
-  { attribute: 'aria-label', keyword: ['password', 'secret', 'token', 'api key', 'access token', 'ssn', 'credit card', 'cvv', 'cvc', 'pin'] },
+  'name', 'id', 'placeholder', 'aria-placeholder', 'data-placeholder',
+  'aria-label', 'title'
 ];
 
-/**
- * Check whether an element is a sensitive field that should NOT be captured.
- *
- * @param {Element} element
- * @returns {boolean} true if the field is sensitive and should be excluded
- */
-function isSensitiveField(element) {
-  if (!(element instanceof Element)) {
-    return false;
-  }
-
-  // Check each sensitive attribute pattern
-  for (const pattern of SENSITIVE_ATTRIBUTES) {
-    const attrValue = element.getAttribute(pattern.attribute);
-
-    if (attrValue === null) {
-      continue;
-    }
-
-    // Exact match (e.g., type="password")
-    if (pattern.value !== undefined && attrValue.toLowerCase() === pattern.value.toLowerCase()) {
-      return true;
-    }
-
-    // Keyword match (e.g., name contains "password")
-    if (pattern.keyword !== undefined) {
-      const lowerValue = attrValue.toLowerCase();
-      for (const keyword of pattern.keyword) {
-        if (lowerValue.includes(keyword.toLowerCase())) {
-          return true;
-        }
-      }
-    }
-  }
-
-  // Check if element is inside a form with sensitive indication
-  const form = element.closest('form');
-  if (form) {
-    const formAction = form.getAttribute('action') || '';
-    const formId = form.getAttribute('id') || '';
-    const sensitiveFormKeywords = ['login', 'signin', 'sign-in', 'auth', 'password', 'secret', 'payment', 'checkout'];
-    const combined = (formAction + ' ' + formId).toLowerCase();
-    for (const keyword of sensitiveFormKeywords) {
-      if (combined.includes(keyword)) {
-        // Only block if the element itself looks like an input/textarea
-        if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
-          return true;
-        }
-      }
-    }
-  }
-
-  return false;
+// Split identifiers before matching short words. A substring test for "pin"
+// silently disabled ordinary editors named "shipping" or "typing".
+function tgSafetyWords(value) {
+  return (value || '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ');
 }
 
-// Expose publicly
-window.typoGuardSafety = {
-  isSensitiveField: isSensitiveField,
-  SENSITIVE_ATTRIBUTES: SENSITIVE_ATTRIBUTES,
-};
+function tgSensitiveHint(hint) {
+  if (!hint) return false;
+  const words = tgSafetyWords(hint);
+  return /pass ?(word|wd|phrase|code|key)|secret|token|credential|mnemonic/.test(words) ||
+    /(api|private|access|security) ?key|recovery ?(code|phrase|key)|seed ?phrase/.test(words) ||
+    /authenticat|two ?factor|one ?time ?(code|pin)|(verification|security) ?code/.test(words) ||
+    /social ?security|postal ?code|street ?address|bank ?account|(account|routing) ?number/.test(words) ||
+    /(credit|debit) ?card|card ?(number|holder|expiry)|\bcc ?(num(ber)?|exp(iry)?|csc|name)\b/.test(words) ||
+    /\b(pass|pwd|pin|auth|otp|ssn|cvv|cvc|csc|iban|2fa|mfa)\d*\b/.test(words);
+}
+
+// Read only static label text. A wrapping label can include the editor and
+// other form controls, whose contents must never become part of this check.
+function tgSensitiveLabel(label) {
+  if (!label || label.closest('textarea, input, select, [contenteditable]')) return false;
+  const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+  let text = '';
+  let node;
+  while (text.length < 256 && (node = walker.nextNode())) {
+    if (!node.parentElement.closest('textarea, input, select, [contenteditable], script, style')) {
+      text += ' ' + node.data.slice(0, 256 - text.length);
+    }
+  }
+  return tgSensitiveHint(text);
+}
+
+function tgSensitiveForm(form) {
+  if (!form) return false;
+  for (const attr of ['id', 'name', 'action', 'aria-label']) {
+    const words = tgSafetyWords(form.getAttribute(attr));
+    if (/\b(log ?in|sign ?in|sign ?up|auth|authentication|payment|checkout|check out|billing)\b/.test(words) ||
+        tgSensitiveHint(words)) return true;
+  }
+  // form.elements includes controls outside the form with a matching form=.
+  const sensitiveControl = 'input[type="password" i], [autocomplete~="current-password" i], ' +
+    '[autocomplete~="new-password" i], [autocomplete~="one-time-code" i], ' +
+    '[autocomplete*="cc-" i]';
+  return Array.from(form.elements).some((control) => control.matches(sensitiveControl));
+}
+
+function tgSensitiveMetadata(element) {
+  if (/^(password|email|tel)$/i.test(element.getAttribute('type') || '')) return true;
+
+  // HTML autocomplete is a space-separated token list, optionally prefixed
+  // with a section name and/or shipping/billing grouping.
+  const autocomplete = (element.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/);
+  if (autocomplete.some((token) =>
+    /^(current-password|new-password|one-time-code|username|email|tel|street-address|postal-code|social-security-number|bday|webauthn)$/.test(token) ||
+    /^(cc-|transaction-|address-|tel-|bday-)/.test(token))) return true;
+
+  if (SENSITIVE_ATTRIBUTES.some((attr) => tgSensitiveHint(element.getAttribute(attr)))) return true;
+
+  const labels = element.labels || [element.closest('label')];
+  for (const label of labels) {
+    if (tgSensitiveLabel(label)) return true;
+  }
+  const labelIds = element.getAttribute('aria-labelledby');
+  if (labelIds && labelIds.trim().split(/\s+/).some((id) =>
+    tgSensitiveLabel(document.getElementById(id)))) return true;
+
+  const mask = window.getComputedStyle(element).getPropertyValue('-webkit-text-security');
+  return !!mask && mask !== 'none';
+}
+
+function isSensitiveField(element) {
+  if (!(element instanceof Element)) return false;
+  const ignore = '[data-typoguard-ignore], [data-koggguard-ignore]';
+  if (element.closest(ignore) || tgSensitiveMetadata(element)) return true;
+
+  const wrapper = element.parentElement?.closest('[role="textbox" i]');
+  if (wrapper && tgSensitiveMetadata(wrapper)) return true;
+
+  // An editing host includes nested editable text in its own snapshot.
+  // Blocking only the child would still save that text through the parent.
+  if (element.hasAttribute('contenteditable')) {
+    if (element.querySelector(ignore)) return true;
+    for (const child of element.querySelectorAll(
+      '[contenteditable], [role="textbox" i], input, textarea, [autocomplete], [aria-label], [aria-labelledby]')) {
+      if (tgSensitiveMetadata(child)) return true;
+    }
+  }
+
+  const enclosing = element.closest('form');
+  if (tgSensitiveForm(enclosing)) return true;
+  return element.form instanceof HTMLFormElement && element.form !== enclosing &&
+    tgSensitiveForm(element.form);
+}
+
+window.typoGuardSafety = { isSensitiveField, SENSITIVE_ATTRIBUTES };

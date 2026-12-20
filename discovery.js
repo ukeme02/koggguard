@@ -1,397 +1,318 @@
 /**
- * TypoGuard — Editor Discovery & Registry
- *
- * Phase 2.5
- *
- * Responsibility:
- * Detect, identify, validate, and register supported
- * editing surfaces. Maintain a registry of live editors.
- *
- * IMPORTANT:
- * This module does NOT:
- * - capture text
- * - store text
- * - listen for typing
- * - communicate with a server
+ * koggguard — editor discovery. Keep editor identity in the isolated-world
+ * registry. The DOM marker is a diagnostic hint, never authority to restore.
  */
 
-const SUPPORTED_EDITOR_SELECTOR = [
-  "textarea",
-  "[contenteditable]"
-].join(",");
-
-/**
- * The editor registry.
- * Key: Element
- * Value: editor record
- */
-const editorRegistry = new Map();
-
+const SUPPORTED_EDITOR_SELECTOR = 'textarea, [contenteditable]';
+const editorRegistry = new Map(); // Element -> live record
+const editorsById = new Map();    // ID -> live record
+const permanentEditorIds = new WeakMap();
 let nextEditorId = 1;
+let observedPageUrl = location.href;
+let editorObserver = null;
+const referencedLabelIds = new Set();
 
-// Map element -> permanent ID that survives DOM re-renders
-const permanentEditorIds = new Map();
-
-// Fingerprint -> issued permanent IDs. Two distinct editors can share the same
-// stable fingerprint (e.g. two bare <textarea> siblings), so a counter suffix
-// disambiguates them; without it, captures from editor A would be restored
-// into editor B and duplicated data-tg-id attributes would break lookups.
-const issuedPermanentIds = new Set();
-let permanentIdCounter = 0;
-
-// Event listener system for editor registration/deregistration
 const editorEventListeners = {
-  registered: [],
-  deregistered: []
+  registered: new Set(),
+  deregistered: new Set()
 };
 
-/**
- * Subscribe to editor registration or deregistration events.
- * @param {"registered"|"deregistered"} eventType - The type of event to listen for
- * @param {Function} callback - Function to call with the editor record when event occurs
- * @returns {Function} Unsubscribe function to remove the listener
- */
 function onEditorsChanged(eventType, callback) {
   if (!['registered', 'deregistered'].includes(eventType)) {
     throw new Error('eventType must be "registered" or "deregistered"');
   }
-  editorEventListeners[eventType].push(callback);
-  return function () {
-    const index = editorEventListeners[eventType].indexOf(callback);
-    if (index > -1) {
-      editorEventListeners[eventType].splice(index, 1);
-    }
-  };
+  editorEventListeners[eventType].add(callback);
+  return () => editorEventListeners[eventType].delete(callback);
 }
 
-/**
- * Determine the type of supported editor.
- *
- * @param {Element} element
- * @returns {string|null}
- */
+function notifyEditorListeners(eventType, record) {
+  for (const callback of editorEventListeners[eventType]) {
+    try {
+      callback(record);
+    } catch (error) {
+      console.error('koggguard: editor listener failed', eventType);
+    }
+  }
+}
+
 function getEditorType(element) {
-  if (element instanceof HTMLTextAreaElement) {
-    return "textarea";
+  if (element instanceof HTMLTextAreaElement) return 'textarea';
+  // Nested editable spans are part of the same editing host. Their input
+  // events bubble to it and must not yield duplicate drafts.
+  if (element instanceof HTMLElement &&
+      element.matches('[contenteditable]:not(input, select, button)') &&
+      element.isContentEditable && !element.parentElement?.isContentEditable) {
+    return 'contenteditable';
   }
-
-  if (element instanceof HTMLElement && element.isContentEditable) {
-    return "contenteditable";
-  }
-
   return null;
 }
 
-/**
- * Check whether an editor is usable by the user.
- *
- * @param {Element} element
- * @returns {boolean}
- */
 function isEditorUsable(element) {
-  if (element instanceof HTMLTextAreaElement) {
-    if (element.disabled || element.readOnly) {
-      return false;
-    }
-  }
-
-  if (element.hidden) {
+  if (!document.contains(element) || element.matches(':disabled, [readonly]') ||
+      element.closest('[hidden], [inert], [aria-hidden="true" i], [aria-disabled="true" i], [aria-readonly="true" i]')) {
     return false;
   }
-
-  let node = element;
-
-  while (node instanceof Element) {
-    const style = window.getComputedStyle(node);
-
-    if (
-      style.display === "none" ||
-      style.visibility === "hidden" ||
-      style.visibility === "collapse"
-    ) {
-      return false;
-    }
-
-    if (node.getAttribute("aria-hidden") === "true") {
-      return false;
-    }
-
-    node = node.parentElement;
-  }
-
   const rect = element.getBoundingClientRect();
+  if (!rect.width || !rect.height) return false;
 
-  if (rect.width === 0 || rect.height === 0) {
-    return false;
+  for (let node = element; node; node = node.parentElement) {
+    const style = window.getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden' ||
+        style.visibility === 'collapse' || style.contentVisibility === 'hidden' ||
+        style.opacity === '0') return false;
   }
-
   return true;
 }
 
-/**
- * Find all supported editors currently present on the page.
- *
- * @returns {Element[]}
- */
-function discoverEditors() {
-  return Array.from(
-    document.querySelectorAll(SUPPORTED_EDITOR_SELECTOR)
-  );
+// Reuse this gate immediately before reading or restoring an editor. A page
+// can change its attributes before the MutationObserver runs.
+function isEditorAllowed(element) {
+  return !!getEditorType(element) &&
+    (!window.typoGuardSettings || window.typoGuardSettings.isEnabledForSite()) &&
+    isEditorUsable(element) &&
+    !window.typoGuardSafety?.isSensitiveField(element);
 }
 
-/**
- * Register an element in the editor registry.
- * Returns the editor record, or null if the element
- * is not a usable editor or is already registered.
- *
- * @param {Element} element
- * @returns {Object|null}
- */
+function discoverEditors() {
+  return Array.from(document.querySelectorAll(SUPPORTED_EDITOR_SELECTOR));
+}
+
+// Use the entire URL and field identity, including Unicode. The old truncated
+// base64 prefix could be identical for every textarea on unrelated sites.
+// This compact, non-secret identifier is an index, not a permission check.
+function editorFingerprint(element) {
+  const form = element.form instanceof HTMLFormElement ? element.form : element.closest('form');
+  const name = element.getAttribute('name');
+  const scope = !element.id && element.parentElement?.closest('[id]');
+  const key = JSON.stringify([
+    location.href, element.tagName, element.id, name,
+    form?.getAttribute('id'), form?.getAttribute('name'), form?.getAttribute('action'),
+    scope?.id, !element.id && !name ? element.getAttribute('aria-label') : null
+  ]);
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  for (let i = 0; i < key.length; i++) {
+    const code = key.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193);
+    b = Math.imul(b ^ code, 0x5bd1e995);
+  }
+  return 'tg-perm-v2-' + (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36);
+}
+
+// Preserve duplicate fields' slots across reordering, hiding and rediscovery.
+// Replacements can reclaim a detached node's slot immediately. Hidden siblings
+// also reserve slots so toggling panels cannot merge two unrelated histories.
+function assignEditorIds(elements) {
+  const used = new Set();
+  const pending = new Map();
+  const occurrences = new Map();
+  for (const element of elements) {
+    const base = editorFingerprint(element);
+    occurrences.set(base, (occurrences.get(base) || 0) + 1);
+    const prior = permanentEditorIds.get(element);
+    const live = prior && editorsById.get(prior.id);
+    if (prior?.base === base && !used.has(prior.id) && (!live || live.element === element)) {
+      used.add(prior.id);
+    } else {
+      pending.set(element, base);
+    }
+  }
+
+  const counts = new Map();
+  for (const [element, base] of pending) {
+    let index = counts.get(base) || 0;
+    let id;
+    do {
+      id = index ? base + '-' + index : base;
+      index++;
+    } while (used.has(id));
+    counts.set(base, index);
+    permanentEditorIds.set(element, { base, id });
+    used.add(id);
+  }
+  // Identical fields can swap order on reload. Let the user copy those
+  // versions rather than guessing which field should receive the text.
+  for (const element of elements) {
+    const slot = permanentEditorIds.get(element);
+    slot.ambiguous = occurrences.get(slot.base) > 1;
+  }
+}
+
 function registerEditor(element) {
-  if (editorRegistry.has(element)) {
-    return null; // duplicate — already registered
-  }
-
-  const type = getEditorType(element);
-
-  if (!type) {
-    return null;
-  }
-
-  if (!isEditorUsable(element)) {
-    return null;
-  }
-
-  // SAFETY CHECK — block sensitive fields from being captured
-  if (window.typoGuardSafety && window.typoGuardSafety.isSensitiveField(element)) {
-    console.log(`TypoGuard: blocking sensitive field from capture: ${element.tagName.toLowerCase()}#${element.id || '(no id)'}`);
-    return null;
-  }
-
-  // PHASE 10 — respect capture settings: global toggle, user exclusions,
-  // and protected-site defaults
-  if (window.typoGuardSettings && !window.typoGuardSettings.isEnabledForSite()) {
-    return null;
-  }
-
-  // PERMANENT EDITOR ID — persists across DOM re-renders
-  // Uses a WeakMap-based tracking to reuse the same ID if the same
-  // logical editor is re-created by an SPA/framework
-  let permanentId = permanentEditorIds.get(element);
-  if (!permanentId) {
-    // Generate a permanent ID based on element attributes that survive re-render
-    const stableHash = `${element.tagName}-${element.id || ''}-${element.className || ''}`;
-    // btoa throws on non-Latin1 characters (e.g. emoji in a className),
-    // so encode via UTF-8 bytes first.
-    const hashBytes = new TextEncoder().encode(stableHash);
-    let binary = '';
-    for (const byte of hashBytes) {
-      binary += String.fromCharCode(byte);
-    }
-    const hash = btoa(binary).replace(/[^a-zA-Z0-9]/g, '').substring(0, 16);
-    const baseId = `tg-perm-${hash || 'anon'}`;
-    permanentId = baseId;
-    if (issuedPermanentIds.has(baseId)) {
-      permanentId = `${baseId}-${++permanentIdCounter}`;
-    }
-    issuedPermanentIds.add(permanentId);
-    permanentEditorIds.set(element, permanentId);
-  }
-
+  if (editorRegistry.has(element) || !isEditorAllowed(element)) return null;
+  // Direct callers may register an editor before the first document scan.
+  if (!permanentEditorIds.has(element)) assignEditorIds(discoverEditors());
+  const { id } = permanentEditorIds.get(element);
   const record = {
-    id: permanentId,
-    element,
-    type,
-    registeredAt: Date.now()
+    id, element, type: getEditorType(element),
+    get ambiguous() { return permanentEditorIds.get(element)?.ambiguous; },
+    pageUrl: location.href, registeredAt: Date.now()
   };
-
-  // Mark element with data-tg-id so restore injection can find it
-  element.setAttribute('data-tg-id', record.id);
-
-  nextEditorId++;
-
   editorRegistry.set(element, record);
-
-  // Invoke registered listeners with the editor record
-  // Wrap each listener in try/catch to prevent one listener's error from aborting others
-  editorEventListeners.registered.forEach(cb => {
-    try {
-      cb(record);
-    } catch (error) {
-      console.error(`TypoGuard: listener error (registered): ${error.message}`);
-    }
-  });
-
+  editorsById.set(id, record);
+  element.setAttribute('data-tg-id', id);
+  nextEditorId++;
+  notifyEditorListeners('registered', record);
   return record;
 }
 
-/**
- * Register all currently present editors.
- *
- * @returns {Object[]} newly registered editor records
- */
-function registerAllEditors() {
-  const newlyRegistered = [];
-
-  for (const element of discoverEditors()) {
-    const record = registerEditor(element);
-
-    if (record) {
-      newlyRegistered.push(record);
-    }
+function deregisterEditor(record) {
+  editorRegistry.delete(record.element);
+  editorsById.delete(record.id);
+  if (record.element.getAttribute('data-tg-id') === record.id) {
+    record.element.removeAttribute('data-tg-id');
   }
-
-  return newlyRegistered;
+  notifyEditorListeners('deregistered', record);
 }
 
-/**
- * Deregister editors that are no longer in the document.
- *
- * @returns {Object[]} removed editor records
- */
 function deregisterRemovedEditors() {
   const removed = [];
-
-  for (const [element, record] of editorRegistry) {
-    if (!document.contains(element)) {
-      editorRegistry.delete(element);
+  for (const record of editorRegistry.values()) {
+    if (!document.contains(record.element)) {
+      deregisterEditor(record);
       removed.push(record);
-
-      // Invoke deregistered listeners with the record
-      // Wrap each listener in try/catch to prevent one listener's error from aborting others
-      editorEventListeners.deregistered.forEach(cb => {
-        try {
-          cb(record);
-        } catch (error) {
-          console.error(`TypoGuard: listener error (deregistered): ${error.message}`);
-        }
-      });
     }
   }
-
   return removed;
 }
 
-/**
- * Get the registry record for an element.
- *
- * @param {Element} element
- * @returns {Object|undefined}
- */
+function refreshEditors() {
+  observedPageUrl = location.href;
+  const enabled = !window.typoGuardSettings || window.typoGuardSettings.isEnabledForSite();
+  const candidates = enabled ? discoverEditors() : [];
+  // Keep watching labels on blocked candidates so a later change back to
+  // an ordinary editor can safely re-enable it.
+  referencedLabelIds.clear();
+  for (const element of candidates) {
+    const references = element.getAttribute('aria-labelledby');
+    if (references) for (const id of references.split(/\s+/)) if (id) referencedLabelIds.add(id);
+  }
+  assignEditorIds(candidates);
+
+  // Tear down listeners before attaching a new node with the same logical ID.
+  for (const [element, record] of editorRegistry) {
+    if (!enabled || record.pageUrl !== observedPageUrl ||
+        record.id !== permanentEditorIds.get(element)?.id || !isEditorAllowed(element)) {
+      deregisterEditor(record);
+    }
+  }
+  const added = [];
+  for (const element of candidates) {
+    const record = registerEditor(element);
+    if (record) added.push(record);
+  }
+  return added;
+}
+
+function registerAllEditors() {
+  return refreshEditors();
+}
+
 function getEditorRecord(element) {
   return editorRegistry.get(element);
 }
 
-/**
- * Handle a DOM mutation by syncing the registry
- * with the current DOM.
- *
- * @param {MutationRecord[]} mutations
- */
-function handleMutations(mutations) {
-  let relevantChange = false;
-
-  for (const mutation of mutations) {
-    for (const node of mutation.addedNodes) {
-      if (containsEditor(node)) {
-        relevantChange = true;
-      }
-    }
-
-    for (const node of mutation.removedNodes) {
-      if (containsEditor(node)) {
-        relevantChange = true;
-      }
-    }
-  }
-
-  if (relevantChange) {
-    const added = registerAllEditors();
-    const removed = deregisterRemovedEditors();
-
-    if (added.length > 0) {
-      console.log(
-        "TypoGuard: editors registered:",
-        added.map(function (r) { return r.id + " (" + r.type + ")"; })
-      );
-    }
-
-    if (removed.length > 0) {
-      console.log(
-        "TypoGuard: editors deregistered:",
-        removed.map(function (r) { return r.id + " (" + r.type + ")"; })
-      );
-    }
-  }
-}
-
-/**
- * Check whether a node (or its subtree) is or contains
- * a supported editor.
- *
- * @param {Node} node
- * @returns {boolean}
- */
 function containsEditor(node) {
-  if (!(node instanceof Element)) {
-    return false;
-  }
-
-  if (node.matches(SUPPORTED_EDITOR_SELECTOR)) {
-    return true;
-  }
-
-  return node.querySelector(SUPPORTED_EDITOR_SELECTOR) !== null;
+  return node instanceof Element &&
+    (node.matches(SUPPORTED_EDITOR_SELECTOR) || !!node.querySelector(SUPPORTED_EDITOR_SELECTOR));
 }
 
-/**
- * Start watching the document for dynamically
- * added or removed editors.
- */
+function affectsLabel(node) {
+  for (let el = node; el; el = el.parentElement) {
+    if (el.matches(SUPPORTED_EDITOR_SELECTOR)) return false;
+    if (el.matches('label') || referencedLabelIds.has(el.id)) return true;
+  }
+  return false;
+}
+
+// Avoid rescanning on normal typing, unrelated style updates or banner markup.
+function affectsDiscovery(mutation) {
+  const target = mutation.target;
+  if (mutation.type === 'characterData') return affectsLabel(target.parentElement);
+  if (mutation.type === 'attributes') {
+    if (mutation.attributeName === 'id' &&
+        (referencedLabelIds.has(target.id) || referencedLabelIds.has(mutation.oldValue))) return true;
+    if (['role', 'autocomplete', 'aria-label', 'aria-labelledby', 'data-typoguard-ignore', 'data-koggguard-ignore']
+        .includes(mutation.attributeName) && target.closest('[contenteditable]')) return true;
+    return editorRegistry.has(target) || containsEditor(target) ||
+      target.matches('form, label, input[type="password" i], input[autocomplete]') ||
+      (target.matches('input') && ['type', 'autocomplete'].includes(mutation.attributeName));
+  }
+  const safetyHints = 'label, input[type="password" i], input[autocomplete], [data-typoguard-ignore], [data-koggguard-ignore]';
+  for (const nodes of [mutation.addedNodes, mutation.removedNodes]) {
+    for (const node of nodes) {
+      if (!(node instanceof Element)) continue;
+      if (containsEditor(node) || node.matches(safetyHints) || node.querySelector(safetyHints)) return true;
+      if (referencedLabelIds.size && (referencedLabelIds.has(node.id) ||
+          Array.from(node.querySelectorAll('[id]')).some(el => referencedLabelIds.has(el.id)))) return true;
+    }
+  }
+  return target instanceof Element && affectsLabel(target);
+}
+
+function handleMutations(mutations) {
+  if (!editorRegistry.size && window.typoGuardSettings && !window.typoGuardSettings.isEnabledForSite()) {
+    return;
+  }
+  if (observedPageUrl !== location.href || mutations.some(affectsDiscovery)) {
+    refreshEditors();
+  }
+}
+
 function startEditorObserver() {
-  const observer = new MutationObserver(handleMutations);
-
-  observer.observe(document.documentElement, {
+  if (editorObserver) return;
+  editorObserver = new MutationObserver(handleMutations);
+  editorObserver.observe(document, {
     childList: true,
-    subtree: true
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: [
+      'id', 'name', 'form', 'action', 'for', 'type', 'role', 'autocomplete', 'placeholder',
+      'aria-label', 'aria-labelledby', 'aria-placeholder', 'title', 'data-placeholder',
+      'contenteditable', 'data-typoguard-ignore', 'data-koggguard-ignore', 'disabled', 'readonly', 'hidden', 'inert', 'open',
+      'style', 'class', 'aria-disabled', 'aria-readonly', 'aria-hidden'
+    ]
   });
+  const onRouteChange = () => {
+    if (observedPageUrl !== location.href) refreshEditors();
+  };
+  window.navigation?.addEventListener('currententrychange', onRouteChange);
+  window.addEventListener('popstate', onRouteChange);
+  window.addEventListener('hashchange', onRouteChange);
+  window.addEventListener('pageshow', refreshEditors);
+
+  // CSS-only changes, e.g. a transition revealing an editor after a tab
+  // switch, need not produce DOM mutations. Recheck on focus before typing.
+  document.addEventListener('focusin', (event) => {
+    if (observedPageUrl !== location.href || event.target.matches?.(SUPPORTED_EDITOR_SELECTOR)) {
+      refreshEditors();
+    }
+  }, true);
 }
-
-
-/**
- * TypoGuard — Debug Utilities
- *
- * Internal diagnostics only. Not part of user-facing behavior.
- * Never exposes text content — only registry metadata.
- */
 
 function typoGuardDebug() {
-  const records = Array.from(editorRegistry.values());
-
   return {
     registrySize: editorRegistry.size,
     nextId: nextEditorId,
-    editors: records.map(function (r) {
-      return {
-        id: r.id,
-        type: r.type,
-        connected: document.contains(r.element),
-        tagName: r.element.tagName.toLowerCase(),
-        domId: r.element.id || null
-      };
-    })
+    editors: Array.from(editorRegistry.values(), (record) => ({
+      id: record.id,
+      type: record.type,
+      connected: document.contains(record.element),
+      tagName: record.element.tagName.toLowerCase(),
+      domId: record.element.id || null
+    }))
   };
 }
 
-// Expose registration event hooks globally so content.js can subscribe
-window.typoGuardEditorEvents = {
-  onEditorsChanged: onEditorsChanged
-};
-
-// Expose discovery API for content.js integration
+window.typoGuardEditorEvents = { onEditorsChanged };
 window.typoGuardDiscovery = {
-  registerAllEditors: registerAllEditors,
-  startEditorObserver: startEditorObserver,
-  getEditorRegistrySize: function () { return editorRegistry.size; },
-  getEditorRegistry: function () { return editorRegistry; }
+  registerAllEditors,
+  refreshEditors,
+  startEditorObserver,
+  isEditorAllowed,
+  getEditorById: (id) => editorsById.get(id),
+  getEditorRegistrySize: () => editorRegistry.size,
+  getEditorRegistry: () => editorRegistry
 };

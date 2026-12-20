@@ -1,0 +1,42 @@
+name: Help shape the next version
+description: Share a workflow you would like to improve. This is a public discussion.
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional examples only. Do not include private drafts, screenshots, backup files, addresses or credentials. This is a free beta and there is nothing to buy.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where would you use this?
+      multiple: true
+      options:
+        - Chrome desktop
+        - Android
+        - Windows
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What were you trying to do when you last lost or moved a draft?
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Which improvement would help most?
+      options:
+        - Longer history and named checkpoints
+        - Scheduled encrypted backups
+        - Automatic sync between my phone and computer
+        - I am happy with the free features
+        - Something else
+  - type: dropdown
+    id: interest
+    attributes:
+      label: Which option would you consider if your preferred improvement were available?
+      options:
+        - Stay on the free plan
+        - US$3 per month
+        - US$24 per year
+        - Unsure

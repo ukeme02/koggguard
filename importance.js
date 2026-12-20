@@ -1,4 +1,4 @@
-// TypoGuard — AI Importance Filtering (Phase 3)
+// koggguard — AI Importance Filtering (Phase 3)
 // On-device importance scoring for captured text.
 // Uses heuristics + optional TinyML model integration.
 
@@ -91,7 +91,7 @@ function extractFeatures(element) {
       isDisabled,
     };
   } catch (err) {
-    console.warn('TypoGuard: Failed to extract features', err);
+    console.warn('koggguard: Failed to extract features', err);
     return {
       fontSize: 0,
       fontWeight: 0,

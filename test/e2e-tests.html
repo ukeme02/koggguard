@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>TypoGuard E2E Tests</title>
+  <title>koggguard E2E Tests</title>
   <style>
     body { font-family: monospace; padding: 16px; background: #f8fafc; }
     .pass { color: #16a34a; }
@@ -21,7 +21,7 @@
 
   <!-- Part B: popup fixtures (popup.js is loaded dynamically after data exists) -->
   <div id="popup-section">
-    <div class="header"><div class="title">TypoGuard Recovery</div><div id="stats" class="stats">0 editors · 0 captures</div></div>
+    <div class="header"><div class="title">koggguard Recovery</div><div id="stats" class="stats">0 editors · 0 captures</div></div>
     <div class="tabs">
       <button class="tab-btn active" data-tab="editors">Editors</button>
       <button class="tab-btn" data-tab="history">History</button>
@@ -79,7 +79,7 @@
         },
         runtime: { onMessage: { addListener: () => {} }, lastError: null },
         tabs: {
-          query: async () => [{ id: 1 }],
+          query: async () => [{ id: 1, url: location.href }],
           sendMessage: (tabId, msg, cb) => { window.__tgSentMessages.push(msg); if (cb) cb({ success: true }); },
         },
       };
@@ -94,9 +94,9 @@
   <script src="../safety.js"></script>
   <script src="../capture.js"></script>
   <script src="../storage.js"></script>
+  <script src="../inject-restore.js"></script>
   <script src="../recovery-banner.js"></script>
-  <script src="../sync.js"></script>
-  <script src="../importance.js"></script>
+  <script src="../status.js"></script>
   <script src="../content.js"></script>
 
   <script>
@@ -141,8 +141,8 @@
       assert('T1.2 storage layer exposed', !!window.typoGuardStorage);
       assert('T1.3 recovery banner exposed (loaded before content.js)', !!window.typoGuardRecoveryBanner);
       assert('T1.4 discovery exposed', !!window.typoGuardDiscovery);
-      assert('T1.5 sync exposed', !!window.typoGuardSync);
-      assert('T1.6 importance exposed', !!window.typoGuardImportance);
+      assert('T1.5 sync kept out of web pages', !window.tgSync);
+      assert('T1.6 exact-target restore exposed', !!window.typoGuardRestore);
 
       section('2. Editor discovery + safety filtering');
       const registrySize = window.typoGuardDiscovery.getEditorRegistrySize();
@@ -156,14 +156,14 @@
       assert('T3.1 no captures for empty editors at load', capKeys0.length === 0, JSON.stringify(capKeys0));
 
       section('4. Capture → storage pipeline');
-      editorEl.value = 'hello TypoGuard';
+      editorEl.value = 'hello koggguard';
       editorEl.dispatchEvent(new Event('input', { bubbles: true }));
       await sleep(1400); // > debounceMs (1000)
       let stored = await getStored();
       const caps1 = (stored.tg_captures || {})[fxId] || [];
-      assert('T4.1 typed text captured to storage', caps1.some((c) => c.text === 'hello TypoGuard'), JSON.stringify(caps1.map((c) => c.text)));
+      assert('T4.1 typed text captured to storage', caps1.some((c) => c.text === 'hello koggguard'), JSON.stringify(caps1.map((c) => c.text)));
 
-      editorEl.value = 'hello TypoGuard — second version, and this one is deliberately long, well past the one-hundred-character loss threshold that the Phase 7 banner detection requires to trigger';
+      editorEl.value = 'hello koggguard — second version, and this one is deliberately long, well past the one-hundred-character loss threshold that the Phase 7 banner detection requires to trigger';
       editorEl.dispatchEvent(new Event('input', { bubbles: true }));
       await sleep(1400);
       stored = await getStored();
@@ -182,7 +182,7 @@
       const banner = document.querySelector('.tg-recovery-banner');
       assert('T5.2 banner appears after text loss', !!banner);
       if (banner) {
-        banner.querySelector('#tg-btn-restore').click();
+        window.typoGuardRecoveryBanner.triggerQuickRestore();
         await sleep(100);
         assert('T5.3 restore puts latest text back', editorEl.value.includes('second version'), editorEl.value);
       }
@@ -199,9 +199,8 @@
       assert('T6.0 popup.js loaded dynamically', popupLoadedOk);
       await sleep(200);
       const stats = document.getElementById('stats').textContent;
-      // 3 captures: two typed + one auto-captured when the banner restore
-      // dispatched an input event (correct product behavior)
-      assert('T6.1 stats reflect stored data', /1 editor · 3 captures/.test(stats), stats);
+      // Restoring an identical version does not duplicate it in History.
+      assert('T6.1 stats reflect stored data', /1 editor · 2 captures/.test(stats), stats);
       const restoreBtn = document.querySelector('#editor-list [data-restore-id]');
       assert('T6.2 editors tab shows restore button', !!restoreBtn);
       if (restoreBtn) {
@@ -214,24 +213,20 @@
       document.querySelector('.tab-btn[data-tab="history"]').click();
       await sleep(100);
       const historyCount = document.querySelectorAll('#history-items .history-item').length;
-      assert('T6.4 history tab renders all captures', historyCount === 3, 'count=' + historyCount);
+      assert('T6.4 history tab renders all captures', historyCount === 2, 'count=' + historyCount);
       assert('T6.5 export button visible with data', !document.getElementById('btn-export').classList.contains('hidden'));
 
-      section('7. Encrypted sync (AES-GCM + PBKDF2 fixes)');
-      try {
-        await window.typoGuardSync.saveSyncState({ a: 1 }, 'test-passphrase');
-        const raw1 = mem.get('tg_sync_state');
-        assert('T7.1 encrypted save stores iv/ciphertext/salt', !!(raw1 && raw1.iv && raw1.ciphertext && raw1.salt), JSON.stringify(raw1).slice(0, 80));
-        const loaded = await window.typoGuardSync.loadSyncState('test-passphrase');
-        assert('T7.2 roundtrip decrypts correctly', !!loaded && loaded.a === 1, JSON.stringify(loaded));
-        await window.typoGuardSync.saveSyncState({ a: 2 }, 'test-passphrase');
-        const raw2 = mem.get('tg_sync_state');
-        assert('T7.3 salt is REUSED across saves (old states stay decryptable)', raw2.salt === raw1.salt);
-        const wrong = await window.typoGuardSync.loadSyncState('wrong-passphrase');
-        assert('T7.4 wrong passphrase fails cleanly (null)', wrong === null);
-      } catch (err) {
-        assert('T7 sync pipeline', false, err.message);
-      }
+      document.querySelector('#history-items [data-capture-index="0"]')?.click();
+      await sleep(100);
+      assert('T6.6 history restores the selected version', window.__tgSentMessages.at(-1)?.text === 'hello koggguard');
+
+      section('7. Version pinning');
+      const first = stored.tg_captures[fxId][0];
+      const store = window.typoGuardStorage;
+      assert('T7.1 pin version', await store.togglePin(fxId,first));
+      assert('T7.2 pin is persistent', (await store.getHistory()).captures[fxId][0].pinned === true);
+      assert('T7.3 later versions unaffected', !(await store.getHistory()).captures[fxId][1].pinned);
+      assert('T7.4 unpin version', !(await store.togglePin(fxId,first)));
 
       section('8. Phase 10 — Site exclusion & settings');
       try {
@@ -240,13 +235,13 @@
         assert('T8.3 normal sites allowed (example.com)', window.typoGuardSettings.isEnabledForSite('example.com') === true);
 
         // exclude the current host → dynamically added editors must NOT register
-        await window.typoGuardSettings.addExcludedSite(location.hostname);
         const sizeBefore = window.typoGuardDiscovery.getEditorRegistrySize();
+        await window.typoGuardSettings.addExcludedSite(location.hostname);
         const blocked = document.createElement('textarea');
         blocked.id = 'fx-excluded-editor';
         document.body.appendChild(blocked);
         await sleep(250); // MutationObserver rescan
-        assert('T8.4 excluded site: new editor NOT registered', window.typoGuardDiscovery.getEditorRegistrySize() === sizeBefore);
+        assert('T8.4 excluded site: new editor NOT registered', window.typoGuardDiscovery.getEditorRegistrySize() === 0);
 
         // capture gate: typing produces no capture while excluded
         blocked.value = 'should not be captured';

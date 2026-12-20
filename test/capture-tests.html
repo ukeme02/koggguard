@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TypoGuard Capture Engine Tests</title>
+<title>koggguard Capture Engine Tests</title>
 </head>
 <body>
 <div id="test-results" style="font-family: monospace; font-size: 14px; padding: 12px; border: 2px solid #333; margin: 12px; max-width: 720px;">
-  <strong>TypoGuard Capture Engine — Test Results</strong>
+  <strong>koggguard Capture Engine — Test Results</strong>
 </div>
 
 <textarea id="fx-textarea" placeholder="textarea fixture"></textarea>
@@ -108,18 +108,18 @@
       report('B6 contenteditable captured via innerText', !!last && last.text.indexOf('line2') !== -1 && last.editorType === 'contenteditable', JSON.stringify(last && last.text));
     });
 
-    await test('B7 char limit 10000', async () => {
+    await test('B7 preserve long drafts', async () => {
       ta.value = 'x'.repeat(15000);
       fire(ta, 'input');
       fire(ta, 'blur');
       await wait(1300);
       const caps = engine.getCapturesForEditor(rec.id) || [];
       const last = caps[caps.length - 1];
-      report('B7 char limit 10000', !!last && last.text.length === 10000, 'len=' + (last && last.text.length));
+      report('B7 preserve long drafts', !!last && last.text.length === 15000, 'len=' + (last && last.text.length));
     });
 
     await test('B8 buffer pruned to 50', async () => {
-      for (let i = 0; i < 55; i++) performCapture(rec);
+      for (let i = 0; i < 55; i++) { ta.value = 'revision ' + i; fire(ta, 'input'); fire(ta, 'blur'); }
       const pruned = engine.getCapturesForEditor(rec.id) || [];
       report('B8 buffer pruned to 50', pruned.length === 50, 'len=' + pruned.length);
     });

@@ -1,121 +1,108 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TypoGuard — Recovery</title>
-    <style>
-        :root { --bg-body: #ffffff; --bg-card: #f8fafc; --text-main: #0f172a; --text-muted: #64748b; --border: #e2e8f0; --brand: #2563eb; --brand-hover: #1d4ed8; --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1); }
-        [data-theme="dark"] { --bg-body: #0f172a; --bg-card: #1e293b; --text-main: #f8fafc; --text-muted: #94a3b8; --border: #334155; --brand: #3b82f6; --brand-hover: #60a5fa; --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3); }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: var(--bg-body); color: var(--text-main); width: 420px; min-height: 520px; transition: all 0.3s ease; }
-        .header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-        .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-        .logo { width: 24px; height: 24px; color: var(--brand); }
-        .stats { font-size: 11px; color: var(--text-muted); background: var(--bg-card); padding: 4px 8px; border-radius: 12px; border: 1px solid var(--border); }
-        .tabs { display: flex; gap: 8px; padding: 12px 20px 0; }
-        .tab-btn { flex: 1; padding: 8px 12px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-        .tab-btn:hover { color: var(--brand); border-color: var(--brand); }
-        .tab-btn.active { background: var(--brand); color: white; border-color: var(--brand); }
-        .empty-state { padding: 40px 20px; text-align: center; color: var(--text-muted); }
-        .empty-state h3 { margin-bottom: 8px; color: var(--text-main); }
-        .editor-list { max-height: 400px; overflow-y: auto; }
-        .editor-item { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.2s; }
-        .editor-item:hover { background: var(--bg-card); }
-        .editor-item.active { background: #eff6ff; border-left: 3px solid var(--brand); }
-        [data-theme="dark"] .editor-item.active { background: #1e293b; }
-        .editor-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
-        .editor-id { font-weight: 600; font-size: 14px; color: var(--text-main); }
-        .editor-type { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--bg-card); color: var(--brand); border: 1px solid var(--border); }
-        .editor-url { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
-        .captures-list { max-height: 200px; overflow-y: auto; margin-bottom: 8px; }
-        .capture-item { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; background: var(--bg-body); }
-        .capture-item:hover { border-color: var(--brand); }
-        .capture-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
-        .capture-text { font-size: 12px; color: var(--text-main); white-space: pre-wrap; word-break: break-word; max-height: 60px; overflow: hidden; text-overflow: ellipsis; }
-        .capture-text.expanded { max-height: none; }
-        .btn-restore { width: 100%; padding: 8px 12px; background: var(--brand); color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 4px; }
-        .btn-restore:hover { background: var(--brand-hover); }
-        .btn-restore:disabled { opacity: 0.5; cursor: not-allowed; }
-        .btn-clear { width: 100%; padding: 8px 12px; background: transparent; color: var(--text-muted); border: 1px solid var(--border); border-radius: 6px; font-size: 13px; cursor: pointer; margin-top: 6px; }
-        .btn-clear:hover { color: #dc2626; border-color: #dc2626; }
-        .no-captures { padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px; }
-        .history-list { padding: 12px 20px; max-height: 400px; overflow-y: auto; }
-        .history-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.2s; }
-        .history-item:hover { border-color: var(--brand); }
-        .history-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
-        .history-text { font-size: 12px; color: var(--text-main); white-space: pre-wrap; word-break: break-word; max-height: 40px; overflow: hidden; }
-        .history-actions { padding: 0 20px 16px; }
-        .hidden { display: none; }
-        .settings-panel { padding: 12px 20px 16px; }
-        .setting-row { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 8px 0; cursor: pointer; }
-        .setting-row input { width: 16px; height: 16px; accent-color: var(--brand); }
-        .setting-label { font-size: 11px; color: var(--text-muted); margin: 12px 0 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
-        .exclusion-add { display: flex; gap: 8px; margin-bottom: 10px; }
-        .exclusion-add input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-body); color: var(--text-main); font-size: 13px; }
-        .exclusion-add input:focus { outline: none; border-color: var(--brand); }
-        .exclusion-add button { width: auto; margin-top: 0; padding: 8px 16px; }
-        .exclusion-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; font-size: 12px; }
-        .exclusion-remove { background: transparent; border: none; color: #dc2626; cursor: pointer; font-size: 12px; padding: 2px 6px; }
-        .protected-note { font-size: 11px; color: var(--text-muted); line-height: 1.5; margin-top: 4px; }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>koggguard Recovery</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <div class="header">
-        <div class="title">
-            <svg class="logo" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2 17l10 5 10-5" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2 12l10 5 10-5" />
-            </svg>
-            TypoGuard Recovery
-        </div>
-        <div id="stats" class="stats">0 editors · 0 captures</div>
+  <header class="header">
+    <img src="icons/32.png" width="30" height="30" alt="">
+    <div>
+      <h1>koggguard</h1>
+      <div id="stats" class="stats">Opening your drafts…</div>
     </div>
+    <a class="library" href="library.html" target="_blank" rel="noopener">Open library
+      <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><path d="M5 15 15 5M5 5h10v10" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/></svg>
+    </a>
+  </header>
 
-    <div class="tabs">
-        <button class="tab-btn active" data-tab="editors">Editors</button>
-        <button class="tab-btn" data-tab="history">History</button>
-        <button class="tab-btn" data-tab="settings">Settings</button>
+  <nav class="tabs" aria-label="Recovery">
+    <button class="tab-btn active" data-tab="editors">Editors</button>
+    <button class="tab-btn" data-tab="history">History</button>
+    <button class="tab-btn" data-tab="settings">Settings</button>
+  </nav>
+  <div class="feedback">
+    <div id="popup-status" role="status" aria-live="polite"></div>
+    <button id="btn-undo" class="hidden">Undo</button>
+  </div>
+  <div id="locked-state" class="empty-state hidden">
+    <h2>Your vault is locked</h2>
+    <p>Unlock it to view and recover saved text.</p>
+    <a class="library" href="library.html#vault" target="_blank" rel="noopener">Open vault</a>
+  </div>
+  <div class="empty-state hidden" id="empty-state">
+    <h2>No saved text yet</h2>
+    <p>Enable capture in Settings, then type in a supported text box on an allowed site.</p>
+  </div>
+  <div class="editor-list scroller" id="editor-list"></div>
+  <div id="history-list" class="history-list hidden">
+    <section id="filters" aria-label="Search drafts">
+      <input id="draft-search" type="search" aria-label="Find a phrase or website" placeholder="Find a phrase or website" spellcheck="false" autocomplete="off">
+      <div class="filter-row">
+        <select id="site-filter" aria-label="Website"><option value="">All sites</option></select>
+        <input type="date" id="date-filter" aria-label="Saved on">
+        <label><input type="checkbox" id="pinned-only"> Pinned</label>
+      </div>
+      <div class="filter-row">
+        <span id="results-count" role="status"></span>
+        <button id="clear-filters">Reset filters</button>
+      </div>
+    </section>
+    <div id="history-items" class="scroller"></div>
+  </div>
+
+  <div id="settings-panel" class="scroller hidden">
+    <label class="setting-row"><input type="checkbox" id="setting-capture-enabled"> Enable text capture</label>
+    <p>Stores edited text, page addresses and times in this browser. Set allowed sites and optional encryption in the Library before enabling.</p>
+    <p id="capture-policy"></p>
+    <h2><label for="exclusion-input">Excluded sites</label></h2>
+    <div class="exclusion-add">
+      <input id="exclusion-input" type="text" placeholder="example.com or a page URL" autocomplete="off" spellcheck="false">
+      <button id="btn-add-exclusion" class="btn-restore">Add</button>
     </div>
+    <div id="exclusion-list"></div>
+    <p>Exclusions cover the whole domain and its subdomains. Existing drafts stay in History.</p>
+    <h2>Always excluded</h2>
+    <p id="protected-sites"></p>
+    <a class="library" href="library.html" target="_blank" rel="noopener">Vault, sync, clipboard and privacy settings ↗</a>
+  </div>
+  <div class="history-actions hidden">
+    <button id="btn-export" class="hidden">Export History</button>
+    <button id="btn-clear-all" class="btn-clear">Clear All Drafts</button>
+  </div>
 
-    <div class="empty-state" id="empty-state" style="display: none;">
-        <h3>No saved text yet</h3>
-        <p>Start typing in any editor and TypoGuard will save your work automatically.</p>
+  <section id="comparison" class="hidden" aria-labelledby="comparison-title">
+    <div class="compare-header">
+      <button id="back-to-list">← Back</button>
+      <h2 id="comparison-title">Compare drafts</h2>
+      <button id="restore-all">Restore whole draft</button>
     </div>
-
-    <div class="editor-list" id="editor-list"></div>
-
-    <div id="no-captures" class="no-captures" style="display: none;">
-        Select an editor to see captured text.
+    <p id="comparison-description"></p>
+    <div class="versions">
+      <section>
+        <h3>Saved <span id="saved-time"></span></h3>
+        <div id="saved-paragraphs" class="scroller"></div>
+      </section>
+      <section>
+        <h3>Current text <span>New passages in green</span></h3>
+        <div id="current-paragraphs" class="scroller"></div>
+      </section>
     </div>
-
-    <div id="history-list" class="history-list hidden">
-        <div id="history-items"></div>
+    <div class="selection-options">
+      <button id="select-missing">Select missing</button>
+      <span id="selection-count" role="status"></span>
+      <label><input id="keep-breaks" type="checkbox" checked> Keep paragraph breaks</label>
     </div>
-
-    <div id="settings-panel" class="settings-panel hidden">
-        <label class="setting-row" for="setting-capture-enabled">
-            <input type="checkbox" id="setting-capture-enabled">
-            <span>Enable text capture</span>
-        </label>
-        <div class="setting-label">Excluded sites</div>
-        <div class="exclusion-add">
-            <input id="exclusion-input" type="text" placeholder="example.com">
-            <button id="btn-add-exclusion" class="btn-restore">Add</button>
-        </div>
-        <div id="exclusion-list"></div>
-        <div class="setting-label">Protected sites (always excluded)</div>
-        <div class="protected-note" id="protected-sites"></div>
+    <p id="insertion-note"></p>
+    <div class="version-actions">
+      <button id="insert-selected" class="btn-restore">Insert at cursor</button>
+      <button id="copy-selected" class="btn-copy">Copy selected</button>
     </div>
-
-    <div class="history-actions">
-        <button id="btn-export" class="btn-restore hidden">Export History</button>
-        <button id="btn-clear-selected" class="btn-clear hidden">Clear Selected Editor</button>
-        <button id="btn-clear-all" class="btn-clear">Clear All Data</button>
-    </div>
-
-    <script src="settings.js"></script>
-    <script src="popup.js"></script>
+  </section>
+  <script src="settings.js"></script>
+  <script src="storage.js"></script>
+  <script src="popup.js"></script>
 </body>
 </html>

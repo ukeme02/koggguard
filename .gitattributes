@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+*.woff2 binary
+*.zip binary
+*.apk binary
+*.ico binary
+*.exe binary

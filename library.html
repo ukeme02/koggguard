@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>koggguard · Library</title>
+  <link rel="stylesheet" href="library.css">
+  <link rel="icon" href="icons/48.png">
+  <script src="settings.js" defer></script><script src="storage.js" defer></script>
+  <script src="vault.js" defer></script><script src="library.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icons/48.png" width="35" alt="">koggguard</div>
+    <span id="state" role="status">Checking vault…</span>
+    <button id="lock" hidden>Lock now</button>
+  </header>
+  <div class="shell">
+    <aside>
+      <nav aria-label="Library">
+        <a href="#clips"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1" fill="white"/><path d="M9 12h6m-6 4h4"/></svg>Clipboard</a>
+        <a href="#privacy"><svg viewBox="0 0 24 24"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z"/><path d="m8 12 3 3 5-6"/></svg>Protection</a>
+        <a href="#vault"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg>Vault &amp; backups</a>
+        <a href="#sync"><svg viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 0 1 15-2l2 2m0-5v5h-5M20 15a8.5 8.5 0 0 1-15 2l-2-2m0 5v-5h5"/></svg>Device sync</a>
+      </nav>
+      <p class="hint">Open koggguard in your browser toolbar to find, compare and restore drafts on the current page.</p>
+    </aside>
+    <main>
+      <div id="notice" role="status" hidden></div>
+      <section id="locked" hidden>
+        <h1>Vault locked</h1>
+        <p>Unlock to read your library and resume saving on allowed sites.</p>
+        <form id="unlock" class="panel"><label>Vault passphrase<input name="passphrase" type="password" required autocomplete="off"></label><button>Unlock vault</button></form>
+      </section>
+      <section id="clips" hidden>
+        <h1>Clipboard</h1>
+        <p>Save a piece of text or a screenshot to use again. Only items you add here enter this library. Clips share 1.76 MiB. Large screenshots may be resized.</p>
+        <div class="panel composer">
+          <label for="clipText">New clip</label>
+          <textarea id="clipText" placeholder="Paste text or a screenshot here…" rows="4" spellcheck="false"></textarea>
+          <img id="preview" hidden alt="Screenshot ready to save">
+          <div class="row">
+            <button class="secondary" id="paste">Paste from clipboard</button>
+            <button class="secondary" id="browse">Choose image</button>
+            <input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden>
+            <button class="quiet" id="cancelClip" hidden>Discard</button>
+            <button id="saveClip" class="right">Save clip</button>
+          </div>
+        </div>
+        <div class="row"><h2 id="clipCount">Saved clips</h2><button id="clearClips" class="quiet danger right" hidden>Clear clips</button></div>
+        <input type="search" id="clipSearch" aria-label="Search clips" placeholder="Search saved text…" hidden>
+        <div id="clipList"></div>
+      </section>
+      <section id="privacy" hidden>
+        <h1>Protection</h1>
+        <p>Choose where to save before you enable capture. On eligible sites, koggguard stores edited text, the page address and save times in this browser. Ordinary fields can contain private details. Use the vault for encryption and exclude sensitive sites.</p>
+        <div class="panel">
+          <div class="row"><h2>Saving</h2><label class="right"><input id="enabled" type="checkbox">Enable capture</label></div>
+          <label><input id="showStatus" type="checkbox">Show the save status beside the active field</label>
+          <div class="row"><span id="pauseState"></span><button id="pause" class="secondary right">Pause for 15 minutes</button></div>
+        </div>
+        <div class="panel">
+          <h2>Where to save</h2>
+          <label><input id="allowedOnly" type="checkbox">Save only on allowed sites</label>
+          <p>Rules include subdomains. Protected and excluded sites always take priority. With this option on, an empty allowlist pauses saving everywhere.</p>
+          <form id="siteForm" class="row">
+            <input name="domain" placeholder="example.com" aria-label="Domain" required>
+            <select name="mode" aria-label="Rule"><option value="allow">Allow</option><option value="exclude">Exclude</option></select>
+            <button>Add site</button>
+          </form>
+          <div id="sites"></div>
+          <details><summary>Always excluded</summary><p id="protected"></p></details>
+        </div>
+        <div class="panel">
+          <h2>Automatic expiry</h2>
+          <p>Expiry removes unpinned drafts and clips by age. Site rules apply to drafts and override the default. A locked vault is checked when it next opens.</p>
+          <form id="defaultExpiry" class="row">
+            <label for="expiryDays">Default</label><select id="expiryDays" class="period"></select>
+            <button class="secondary">Apply</button>
+          </form>
+          <form id="siteExpiry" class="row">
+            <input name="domain" placeholder="example.com" aria-label="Domain for expiry" required>
+            <select name="days" class="period" aria-label="Site expiry"></select><button>Add rule</button>
+          </form>
+          <div id="rules"></div>
+          <p class="hint">Storage limits still apply. An explicit deletion also removes pinned versions.</p>
+        </div>
+      </section>
+      <section id="vault" hidden>
+        <h1>Vault &amp; backups</h1>
+        <p>Encrypt the drafts and clipboard items saved in this browser. Your settings and site rules stay readable.</p>
+        <div class="panel">
+          <h2 id="vaultTitle">Protect this library</h2>
+          <p>Locking pauses saving and hides your history. A browser restart locks the vault. Keep your passphrase somewhere safe. A forgotten passphrase cannot be recovered.</p>
+          <form id="protect">
+            <label id="oldPass" hidden>Current passphrase<input name="current" type="password" autocomplete="off"></label>
+            <label>New passphrase<input name="passphrase" type="password" minlength="12" placeholder="At least 12 characters" required autocomplete="new-password"></label>
+            <label>Confirm passphrase<input name="repeat" type="password" required autocomplete="new-password"></label>
+            <button id="createVault">Encrypt library</button>
+          </form>
+          <details id="disableBox" hidden><summary>Remove local encryption</summary>
+            <form id="unprotect"><label>Current passphrase<input name="passphrase" type="password" required autocomplete="off"></label><button class="secondary danger">Remove encryption</button></form>
+          </details>
+        </div>
+        <div class="panel">
+          <h2>Encrypted backup</h2>
+          <p>Open a .koggguard file from Chrome, Android or Windows to review individual items before saving. A full backup includes draft versions, site information and clips.</p>
+          <form id="backup">
+            <label><input name="pins" type="checkbox"> Transfer only pinned text to a companion app (all pins)</label>
+            <label>Backup passphrase<input name="passphrase" type="password" minlength="12" required placeholder="At least 12 characters" autocomplete="new-password"></label>
+            <label>Confirm backup passphrase<input name="repeat" type="password" required autocomplete="new-password"></label>
+            <button>Download encrypted backup</button>
+          </form>
+          <details id="readBox"><summary>Read a backup</summary>
+            <form id="readBackup">
+              <input name="backup" type="file" required aria-label="Encrypted backup" accept=".koggguard,.json,.typoguard">
+              <label>Backup passphrase<input name="passphrase" type="password" required autocomplete="off"></label>
+              <button>Open backup</button>
+            </form>
+            <div id="backupItems"></div>
+          </details>
+        </div>
+      </section>
+      <section id="sync" hidden>
+        <h1>Device sync</h1>
+        <p>Share only pinned draft versions through your browser’s sync storage. Clipboard items, full page links and ordinary history stay on this device.</p>
+        <div class="panel">
+          <h2 id="syncStatus">Sync is off</h2>
+          <p>Use the same browser sync account, extension ID and sync passphrase on each device. Set up the first device and let browser sync finish before connecting another. Check that extension sync is on.</p>
+          <p id="deviceId" class="hint"></p>
+          <p>Each encrypted snapshot contains pinned text, site names and times. Locking the vault or restarting the browser pauses updates until you reconnect.</p>
+          <div id="pinBudget"></div>
+          <form id="syncEnable">
+            <label>Sync passphrase<input type="password" name="passphrase" minlength="12" required placeholder="At least 12 characters" autocomplete="off"></label>
+            <label>Confirm sync passphrase<input name="repeat" type="password" required autocomplete="off"></label>
+            <button id="connect">Enable encrypted sync</button>
+          </form>
+          <div class="row"><button class="secondary" id="publish" hidden>Sync now</button><button id="disableSync" class="quiet danger" hidden>Disconnect this device</button></div>
+          <p id="lastSync" role="status"></p>
+        </div>
+        <h2>From other devices</h2>
+        <div id="peers"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

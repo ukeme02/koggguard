@@ -1,336 +1,151 @@
-<!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="TypoGuard — Privacy-first browser extension that saves your long-form text locally.">
-    <title>TypoGuard — Never Lose Your Text Again</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { brand: { 600: '#2563eb', 700: '#1d4ed8' } }, fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } }
-    </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root { --bg-body: #ffffff; --bg-card: #f8fafc; --text-main: #0f172a; --text-muted: #64748b; --border: #e2e8f0; --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1); }
-        [data-theme="dark"] { --bg-body: #0f172a; --bg-card: #1e293b; --text-main: #f8fafc; --text-muted: #94a3b8; --border: #334155; --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3); }
-        body { background-color: var(--bg-body); color: var(--text-main); transition: all 0.3s ease; }
-        .theme-bg { background-color: var(--bg-body); transition: background-color 0.3s ease; }
-        .theme-card { background-color: var(--bg-card); border-color: var(--border); transition: all 0.3s ease; }
-        .theme-text-main { color: var(--text-main); transition: color 0.3s ease; }
-        .theme-text-muted { color: var(--text-muted); transition: color 0.3s ease; }
-        .theme-border { border-color: var(--border); transition: border-color 0.3s ease; }
-        .feature-card { transition: all 0.3s ease; border: 1px solid var(--border); }
-        .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: #3b82f6; }
-        .step-indicator { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.125rem; border: 2px solid var(--border); }
-        .step-indicator.active { background-color: #3b82f6; border-color: #3b82f6; color: white; }
-        .logo-svg { transition: transform 0.3s ease; }
-        .logo-svg:hover { transform: rotate(-5deg) scale(1.05); }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://ukeme02.github.io/koggguard/">
+  <meta name="theme-color" content="#12604d">
+  <meta property="og:title" content="koggguard — Recover lost drafts">
+  <meta property="og:description" content="Find a lost paragraph, compare versions and keep your newer edits. Try the free browser demo.">
+  <meta property="og:image" content="https://ukeme02.github.io/koggguard/share.png">
+  <title>koggguard — Recover lost drafts in your browser</title>
+  <meta name="description" content="Accidentally closed a tab? koggguard saves drafts in your browser and lets you restore a reply, form or post. Try the recovery demo.">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
 </head>
-<body class="theme-bg theme-text-main antialiased min-h-screen flex flex-col">
-    <nav class="theme-bg border-b theme-border sticky top-0 z-50">
-        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-            <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo(0,0)">
-                <svg class="logo-svg w-8 h-8 text-brand-600 dark:text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-                </svg>
-                <span class="font-bold text-xl tracking-tight theme-text-main">TypoGuard</span>
-            </div>
-            <div class="flex items-center gap-4 hidden md:flex">
-                <a href="#features" class="text-sm font-medium theme-text-muted hover:text-brand-600 dark:hover:text-brand-400 transition">Features</a>
-                <a href="#sync" class="text-sm font-medium theme-text-muted hover:text-brand-600 dark:hover:text-brand-400 transition">Sync Mode</a>
-                <a href="#how-it-works" class="text-sm font-medium theme-text-muted hover:text-brand-600 dark:hover:text-brand-400 transition">How It Works</a>
-                <a href="#faq" class="text-sm font-medium theme-text-muted hover:text-brand-600 dark:hover:text-brand-400 transition">FAQ</a>
-                <a href="#install" class="bg-brand-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-brand-700 transition shadow-md hover:shadow-lg">Install Extension</a>
-            </div>
-            <div class="flex items-center gap-3">
-                <button id="theme-toggle" class="theme-bg theme-text-main p-2 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-900/30 transition border theme-border" aria-label="Toggle dark mode">
-                    <svg id="theme-icon-sun" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                    <svg id="theme-icon-moon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-                </button>
-                <a href="https://github.com/ukeme02/typoguard" class="theme-bg theme-text-main p-2 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-900/30 transition border theme-border" aria-label="GitHub">
-                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-1.332-.964-.584 1.858-.58 1.858-.58 1.503-.175 2.905.87 3.325.87 1.17-1.275 1.47-2.872 1.055-3.54-1.807-.217-3.53-.905-3.53-.905-1.164-.793-.834-1.362-.834-1.362-1.242-.07-1.13-.65-1.13-.65-.974-.246 1.17-.376 1.17-.376 1.028-.376 2.232.89 2.232.89 1.264 1.373 3.43 1.977 5.218 1.513.41-1.21.76-2.463.76-2.463 1.22-.192 2.37-.618 2.37-.618.46 1.39 1.78 2.485 3.09 2.025.205-.495.315-1.01.315-1.01 1.05-.165 1.97-.585 2.77-.835C19.6 16.48 21 14.83 21 12c0-6.627-5.373-12-12-12"/></svg>
-                </a>
-            </div>
-        </div>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6M12 8v5l3 1"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z"/></symbol>
+  </svg>
+  <header class="wrap topbar">
+    <a class="brand" href="#top"><img width="33" height="37" src="mark.svg" alt="">koggguard</a>
+    <nav aria-label="Main">
+      <a href="#demo">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
     </nav>
-    <main class="max-w-6xl mx-auto px-6 flex-grow">
-        <section class="relative overflow-hidden py-20 px-4">
-            <div class="max-w-4xl mx-auto text-center relative z-10">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full theme-card border theme-border text-sm font-medium mb-6">
-                    <span class="w-2 h-2 rounded-full bg-green-400"></span>
-                    <span class="text-brand-600 dark:text-brand-400">v1.0.0 — Now Available</span>
-                </div>
-                <h1 class="text-5xl md:text-7xl font-extrabold theme-text-main mb-6 tracking-tight">
-                    Never lose <span class="text-brand-600 dark:text-brand-400">your words</span> again.
-                </h1>
-                <p class="text-lg md:text-xl theme-text-muted mb-10 max-w-2xl mx-auto leading-relaxed">
-                    TypoGuard quietly saves your long-form text locally while you type. Accidentally closed a tab? Browser crashed? Your work is safely recoverable — no cloud, no tracking, no compromise.
-                </p>
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-md mx-auto mb-8 shadow-lg">
-                    <h3 class="font-bold text-lg mb-4">Try it live</h3>
-                    <textarea id="demo-textarea" class="demo-textarea" placeholder="Type something here... This text will be saved locally."></textarea>
-                    <div id="demo-saved" class="demo-saved hidden"><span>✓ Saved to TypoGuard!</span></div>
-                </div>
-                <div class="flex flex-col sm:flex-row justify-center gap-4">
-                    <a href="#install" class="px-8 py-4 bg-brand-600 text-white rounded-xl font-semibold text-lg hover:bg-brand-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
-                        Install Extension
-                    </a>
-                    <a href="#how-it-works" class="px-8 py-4 theme-card border theme-border text-theme-main rounded-xl font-semibold text-lg hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-all">
-                        How It Works
-                    </a>
-                </div>
-            </div>
-        </section>
-
-        <!-- Trust Bar -->
-        <section class="py-8 border-b theme-border bg-theme-card">
-            <div class="max-w-6xl mx-auto px-4">
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-                    <div>
-                        <div class="text-2xl font-bold text-brand-600 dark:text-brand-400 mb-1">100%</div>
-                        <div class="text-sm theme-text-muted">Local Storage</div>
-                    </div>
-                    <div>
-                        <div class="text-2xl font-bold text-brand-600 dark:text-brand-400 mb-1">0</div>
-                        <div class="text-sm theme-text-muted">Network Requests</div>
-                    </div>
-                    <div>
-                        <div class="text-2xl font-bold text-brand-600 dark:text-brand-400 mb-1">0</div>
-                        <div class="text-sm theme-text-muted">Tracking Scripts</div>
-                    </div>
-                    <div>
-                        <div class="text-2xl font-bold text-brand-600 dark:text-brand-400 mb-1">Open</div>
-                        <div class="text-sm theme-text-muted">Source Code</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Features Section -->
-        <section id="features" class="py-20 px-4">
-            <div class="max-w-6xl mx-auto">
-                <div class="text-center mb-16">
-                    <h2 class="text-3xl md:text-4xl font-bold theme-text-main mb-4">Built for writers, by writers</h2>
-                    <p class="text-lg theme-text-muted max-w-2xl mx-auto leading-relaxed">Everything you need to protect your work — without sacrificing privacy.</p>
-                </div>
-                <div class="grid md:grid-cols-3 gap-8">
-                    <div class="feature-card p-8 rounded-2xl theme-card">
-                        <div class="w-12 h-12 rounded-lg bg-brand-50 dark:bg-brand-900/20 flex items-center justify-center mb-6 text-brand-600 dark:text-brand-400 font-bold text-xl">
-                            🔒
-                        </div>
-                        <h3 class="text-xl font-bold theme-text-main mb-3">Privacy First</h3>
-                        <p class="theme-text-muted leading-relaxed">
-                            Your text never leaves your browser. All data is stored locally using Chrome's secure storage API. No cloud, no servers, no third parties.
-                        </p>
-                    </div>
-                    <div class="feature-card p-8 rounded-2xl theme-card">
-                        <div class="w-12 h-12 rounded-lg bg-brand-50 dark:bg-brand-900/20 flex items-center justify-center mb-6 text-brand-600 dark:text-brand-400 font-bold text-xl">
-                            ⚡
-                        </div>
-                        <h3 class="text-xl font-bold theme-text-main mb-3">Completely Offline</h3>
-                        <p class="theme-text-muted leading-relaxed">
-                            No internet? No problem. TypoGuard works seamlessly whether you're online or offline, capturing every keystroke in real-time.
-                        </p>
-                    </div>
-                    <div class="feature-card p-8 rounded-2xl theme-card">
-                        <div class="w-12 h-12 rounded-lg bg-brand-50 dark:bg-brand-900/20 flex items-center justify-center mb-6 text-brand-600 dark:text-brand-400 font-bold text-xl">
-                            💾
-                        </div>
-                        <h3 class="text-xl font-bold theme-text-main mb-3">Cross-Device Sync</h3>
-                        <p class="theme-text-muted leading-relaxed">
-                            Start writing on your laptop, finish on your desktop. Sync Mode keeps your recovered text available across all your devices.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Sync Mode Section -->
-        <section id="sync" class="py-20 px-4 theme-card border theme-border relative overflow-hidden">
-            <div class="max-w-4xl mx-auto relative z-10 text-center">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-brand-500/30 text-brand-500 dark:text-brand-400 text-sm font-medium mb-6">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    NEW FEATURE
-                </div>
-                <h2 class="text-3xl md:text-5xl font-bold theme-text-main mb-6">Continue writing, anywhere.</h2>
-                <p class="text-lg theme-text-muted mb-10 max-w-xl mx-auto leading-relaxed">
-                    With Sync Mode, your recovered text follows you. Start a draft on your work computer, pick it up at home on your laptop — all encrypted and stored locally on each device.
-                </p>
-                <div class="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto text-left">
-                    <div class="flex items-start gap-4">
-                        <div class="step-indicator active text-brand-600 dark:text-brand-400">1</div>
-                        <div>
-                            <h4 class="font-bold theme-text-main mb-1">Write on any device</h4>
-                            <p class="text-sm theme-text-muted">TypoGuard captures your text as you type, wherever you are.</p>
-                        </div>
-                    </div>
-                    <div class="flex items-start gap-4 mt-8 md:mt-0">
-                        <div class="step-indicator text-brand-600 dark:text-brand-400">2</div>
-                        <div>
-                            <h4 class="font-bold theme-text-main mb-1">Sync securely</h4>
-                            <p class="text-sm theme-text-muted">Encrypted local sync keeps your text available across your devices.</p>
-                        </div>
-                    </div>
-                    <div class="flex items-start gap-4 mt-8 md:mt-0">
-                        <div class="step-indicator text-brand-600 dark:text-brand-400">3</div>
-                        <div>
-                            <h4 class="font-bold theme-text-main mb-1">Recover instantly</h4>
-                            <p class="text-sm theme-text-muted">Restore your text with one click — even after a crash or accidental close.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <!-- How It Works -->
-        <section id="how-it-works" class="py-20 px-4 theme-bg">
-            <div class="max-w-5xl mx-auto">
-                <div class="text-center mb-16">
-                    <h2 class="text-3xl md:text-4xl font-bold theme-text-main mb-4">How TypoGuard Works</h2>
-                    <p class="text-lg theme-text-muted max-w-2xl mx-auto leading-relaxed">Simple, transparent, and privacy-first from start to finish.</p>
-                </div>
-                <div class="grid md:grid-cols-3 gap-8">
-                    <div class="text-center">
-                        <div class="w-16 h-16 rounded-full bg-brand-100 dark:bg-brand-900/20 flex items-center justify-center mx-auto mb-6 text-brand-600 dark:text-brand-400 text-2xl font-bold">1</div>
-                        <h4 class="font-bold theme-text-main mb-3">Install</h4>
-                        <p class="theme-text-muted text-sm leading-relaxed">
-                            Load the unpacked extension in Chrome Developer Mode. No accounts, no sign-up.
-                        </p>
-                    </div>
-                    <div class="text-center">
-                        <div class="w-16 h-16 rounded-full bg-brand-100 dark:bg-brand-900/20 flex items-center justify-center mx-auto mb-6 text-brand-600 dark:text-brand-400 text-2xl font-bold">2</div>
-                        <h4 class="font-bold theme-text-main mb-3">Write</h4>
-                        <p class="theme-text-muted text-sm leading-relaxed">
-                            Type normally in any textarea or rich text editor. TypoGuard works silently in the background.
-                        </p>
-                    </div>
-                    <div class="text-center">
-                        <div class="w-16 h-16 rounded-full bg-brand-100 dark:bg-brand-900/20 flex items-center justify-center mx-auto mb-6 text-brand-600 dark:text-brand-400 text-2xl font-bold">3</div>
-                        <h4 class="font-bold theme-text-main mb-3">Recover</h4>
-                        <p class="theme-text-muted text-sm leading-relaxed">
-                            Lost your text? Open TypoGuard's recovery panel and restore your work instantly.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <!-- FAQ Section -->
-        <section id="faq" class="py-20 px-4 theme-card border theme-border">
-            <div class="max-w-3xl mx-auto">
-                <div class="text-center mb-12">
-                    <h2 class="text-3xl md:text-4xl font-bold theme-text-main mb-4">Frequently Asked Questions</h2>
-                    <p class="text-lg theme-text-muted">Everything you need to know about TypoGuard.</p>
-                </div>
-                <div class="space-y-4" id="faq-list">
-                    <div class="p-6 rounded-xl theme-card border theme-border">
-                        <button class="w-full flex justify-between items-center text-left" onclick="toggleFaq(this)">
-                            <h4 class="font-bold theme-text-main">Is my text really stored locally?</h4>
-                            <svg class="w-5 h-5 text-theme-muted transition-transform" id="faq-icon-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                        <div class="hidden mt-4 theme-text-muted text-sm leading-relaxed" id="faq-answer-1">
-                            Yes. All captured text is stored in chrome.storage.local on your device. No data is transmitted to any server.
-                        </div>
-                    </div>
-                    <div class="p-6 rounded-xl theme-card border theme-border">
-                        <button class="w-full flex justify-between items-center text-left" onclick="toggleFaq(this)">
-                            <h4 class="font-bold theme-text-main">Does it work on all websites?</h4>
-                            <svg class="w-5 h-5 text-theme-muted transition-transform" id="faq-icon-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                        <div class="hidden mt-4 theme-text-muted text-sm leading-relaxed" id="faq-answer-2">
-                            TypoGuard works on all websites with textarea and contenteditable elements.
-                        </div>
-                    </div>
-                    <div class="p-6 rounded-xl theme-card border theme-border">
-                        <button class="w-full flex justify-between items-center text-left" onclick="toggleFaq(this)">
-                            <h4 class="font-bold theme-text-main">Is TypoGuard open source?</h4>
-                            <svg class="w-5 h-5 text-theme-muted transition-transform" id="faq-icon-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                        <div class="hidden mt-4 theme-text-muted text-sm leading-relaxed" id="faq-answer-3">
-                            Yes. The full source code is available on GitHub. You can audit, contribute, or fork at any time.
-                        </div>
-                    </div>
-                    <div class="p-6 rounded-xl theme-card border theme-border">
-                        <button class="w-full flex justify-between items-center text-left" onclick="toggleFaq(this)">
-                            <h4 class="font-bold theme-text-main">Does it capture passwords?</h4>
-                            <svg class="w-5 h-5 text-theme-muted transition-transform" id="faq-icon-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                        <div class="hidden mt-4 theme-text-muted text-sm leading-relaxed" id="faq-answer-4">
-                            No. TypoGuard only captures textarea and contenteditable elements — password fields are excluded.
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <!-- Install Section -->
-        <section id="install" class="py-20 px-4 theme-bg">
-            <div class="max-w-4xl mx-auto">
-                <div class="theme-card p-10 rounded-2xl border theme-border shadow-lg text-center">
-                    <h2 class="text-3xl font-bold theme-text-main mb-4">Get Started in 30 Seconds</h2>
-                    <p class="theme-text-muted mb-8">No account required. No email needed. Just install and start writing.</p>
-                    <ol class="text-left max-w-md mx-auto mb-8 space-y-4">
-                        <li class="flex items-start gap-3 theme-text-main">
-                            <span class="bg-brand-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold">1</span>
-                            <span>Download or clone the <a href="https://github.com/ukeme02/typoguard" class="text-brand-600 dark:text-brand-400 underline">repository</a>.</span>
-                        </li>
-                        <li class="flex items-start gap-3 theme-text-main">
-                            <span class="bg-brand-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold">2</span>
-                            <span>Go to <code class="bg-brand-100 dark:bg-brand-900/30 px-2 rounded text-brand-700 dark:text-brand-300">chrome://extensions</code>.</span>
-                        </li>
-                        <li class="flex items-start gap-3 theme-text-main">
-                            <span class="bg-brand-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold">3</span>
-                            <span>Enable <strong class="text-brand-600 dark:text-brand-400">Developer Mode</strong>, click <strong>"Load unpacked"</strong>, and select the TypoGuard folder.</span>
-                        </li>
-                    </ol>
-                    <a href="https://github.com/ukeme02/typoguard" class="inline-flex items-center gap-2 px-8 py-3 bg-brand-600 text-white rounded-xl font-semibold text-lg hover:bg-brand-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
-                        View on GitHub <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.205 11.385"/></svg>
-                    </a>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- Footer -->
-    <footer class="border-t theme-border bg-theme-card py-10 mt-auto">
-        <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
-            <div class="flex items-center gap-2">
-                <svg class="w-6 h-6 text-brand-600 dark:text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-                </svg>
-                <span class="font-bold text-lg theme-text-main tracking-tight">TypoGuard</span>
-            </div>
-            <div class="text-sm theme-text-muted">
-                &copy; 2026 TypoGuard. Privacy-first text recovery for the browser.
-            </div>
-            <div class="flex gap-4 text-sm">
-                <a href="https://github.com/ukeme02/typoguard" class="theme-text-muted hover:text-brand-600 dark:hover:text-brand-400 transition">GitHub</a>
-                <a href="#faq" class="theme-text-muted hover:text-brand-600 dark:hover:text-brand-400 transition">FAQ</a>
-                <a href="https://github.com/ukeme02/typoguard/issues" class="theme-text-muted hover:text-brand-600 dark:hover:text-brand-400 transition">Report Issue</a>
-            </div>
+    <a class="button small" href="#install">Get koggguard <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </header>
+  <main>
+    <section class="wrap hero">
+      <div class="intro">
+        <h1>Lost your draft?<br><em>Get it back.<svg viewBox="0 0 350 22" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 17Q100 -6 289 4Q332 6 348 11Q285 6 197 9Q90 11 2 20Z" fill="#dc7c48"/>
+          <path d="M93 17Q180 9 257 13Q289 13 318 16Q180 12 93 19Z" fill="#dc7c48"/>
+        </svg></em></h1>
+        <p>Closed a tab mid-reply? Turn on draft saving to recover your words, right down to a missing paragraph.</p>
+        <div class="actions">
+          <a class="button" href="#install"><svg class="chrome" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a11.6 11.6 0 0 1 20 0H12a6 6 0 0 0-5.9 5.2ZM23 8a11.6 11.6 0 0 1-9.8 15.5l5-8.6A6.3 6.3 0 0 0 17 8ZM10.8 23.5A11.6 11.6 0 0 1 1.1 8l5 8.2a6.3 6.3 0 0 0 7 2Z"/><circle cx="12" cy="12" r="4.3"/></svg>Get it for Chrome</a>
+          <a class="demo-link" href="#demo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path class="play" d="m10 8 6 4-6 4Z"/></svg>Try the demo</a>
         </div>
-    </footer>
+        <p class="meta"><svg aria-hidden="true"><use href="#lock"/></svg> Local storage <b>·</b> No account <b>·</b> Free beta</p>
+      </div>
+      <div class="art" aria-hidden="true">
+        <svg class="flight" viewBox="0 0 650 480">
+          <path d="M683 330C589 360 500 255 446 321C390 392 539 401 510 335C480 265 400 453 230 401" fill="none" stroke="#6c9385" stroke-dasharray="7 8" stroke-width="1.9" stroke-linecap="round"/>
+          <use href="#star" x="93" y="96" width="34" height="34" fill="#d66c39"/>
+          <use href="#star" x="71" y="125" width="15" height="15" fill="#d66c39"/>
+          <use href="#star" x="575" y="246" width="20" height="20" fill="#12604d"/>
+        </svg>
+        <img src="swallow.png" alt="" width="1536" height="1024" fetchpriority="high">
+      </div>
+    </section>
 
-    <script>
-        const themeToggle = document.getElementById('theme-toggle');
-        const themeIconSun = document.getElementById('theme-icon-sun');
-        const themeIconMoon = document.getElementById('theme-icon-moon');
-        const html = document.documentElement;
-        function getSavedTheme() { return localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
-        function setTheme(theme) {
-            if (theme === 'dark') { html.classList.add('dark'); html.setAttribute('data-theme', 'dark'); themeIconSun.classList.remove('hidden'); themeIconMoon.classList.add('hidden'); }
-            else { html.classList.remove('dark'); html.setAttribute('data-theme', 'light'); themeIconSun.classList.add('hidden'); themeIconMoon.classList.remove('hidden'); }
-            localStorage.setItem('theme', theme);
-        }
-        themeToggle.addEventListener('click', () => { const isDark = html.classList.contains('dark'); setTheme(isDark ? 'light' : 'dark'); });
-        setTheme(getSavedTheme());
-        function toggleFaq(button) {
-            const icon = button.querySelector('svg');
-            const answerId = button.closest('[id^="faq-answer-"]').previousElementSibling.id;
-            const answer = document.getElementById(answerId);
-            const isOpen = !answer.classList.contains('hidden');
-            document.querySelectorAll('[id^="faq-answer-"]').forEach(ans => ans.classList.add('hidden'));
-            document.querySelectorAll('#faq-list svg').forEach(svg => svg.classList.remove('rotate-180'));
-            if (!isOpen) { answer.classList.remove('hidden'); icon.classList.add('rotate-180'); }
-        }
-    </script>
+    <section class="wrap demo" id="demo" aria-labelledby="demo-title">
+      <div class="demo-copy">
+        <div class="tag">Interactive demo</div>
+        <h2 id="demo-title">Go ahead.<br> <em>Lose a draft.</em></h2>
+        <p>Edit the sample reply, then simulate a tab closing. See how it feels to get your words back.</p>
+        <p class="note">This demo keeps text in memory until you reload or reset it.</p>
+      </div>
+      <div class="window">
+        <div class="window-top"><i></i><i></i><i></i><strong>New reply</strong><span id="state" role="status">Draft saved</span></div>
+        <label for="draft">Your message</label>
+        <textarea id="draft" data-typoguard-ignore spellcheck="false" autocomplete="off" maxlength="10000" placeholder="Write a sample reply…">Hey Sam,
+
+I found that book we talked about. I left a note on page 42 so you’ll know exactly where to start.</textarea>
+        <div class="demo-controls">
+          <button type="button" id="reset">Reset</button>
+          <button type="button" id="simulate" class="button small">Simulate tab closing <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="button" id="recover" class="button small" hidden><svg aria-hidden="true"><use href="#return"/></svg>Restore draft</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap benefits" id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Your writing stays <em>with you.</em></h2>
+      <div class="features">
+        <article>
+          <svg aria-hidden="true"><use href="#lock"/></svg>
+          <h3>Saved on this device</h3>
+          <p>Work offline by default. Turn on the local vault to encrypt drafts and the clips you choose to save.</p>
+        </article>
+        <article>
+          <svg aria-hidden="true"><use href="#return"/></svg>
+          <h3>Rescue a paragraph</h3>
+          <p>Search by phrase, site or date. Compare two versions and insert just the missing lines at your cursor.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m6 0h9M3 18h9m6 0h3"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg>
+          <h3>Decide where it runs</h3>
+          <p>See when your draft was saved. Pause for 15 minutes, allow only selected sites or set a different expiry for each site.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap split" id="install" aria-labelledby="install-title">
+      <div>
+        <div class="tag">Chrome desktop · Beta 0.5.0</div>
+        <h2 id="install-title">Try <em>koggguard.</em></h2>
+        <p>Free for desktop Chrome. Install the ZIP manually, then choose which sites can save your drafts.</p>
+        <a class="button" href="koggguard-0.5.0.zip" download="koggguard-0.5.0.zip"><svg aria-hidden="true"><use href="#download"/></svg>Download beta ZIP</a>
+      </div>
+      <ol>
+        <li><strong>Extract the ZIP</strong><p>Keep the folder somewhere permanent.</p></li>
+        <li><strong>Open Chrome’s extensions page</strong><p>Enter <code>chrome://extensions</code> in the address bar, then turn on Developer mode.</p></li>
+        <li><strong>Select Load unpacked</strong><p>Choose the folder containing <code>manifest.json</code>.</p></li>
+        <li><strong>Turn on draft saving</strong><p>In Protection, choose your sites and select Enable capture. Reload any open tabs. <a class="inline" href="support.html">Read the setup guide</a></p></li>
+      </ol>
+    </section>
+    <section class="wrap split" id="companions" aria-labelledby="companions-title">
+      <div>
+        <div class="tag">Companion previews</div>
+        <h2 id="companions-title">Take a draft<br> <em>with you.</em></h2>
+      </div>
+      <div class="platforms">
+        <h3>Windows</h3>
+        <p>Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> while the app is running to find a draft. Preview text or a screenshot before saving it.</p>
+        <h3>Android</h3>
+        <p>Share text to koggguard or start a draft offline. Find it again by searching for a few words.</p>
+        <p><a class="inline" href="support.html#companions">About the developer builds and encrypted transfers →</a></p>
+      </div>
+    </section>
+    <section class="wrap split" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Good to <em>know.</em></h2>
+      <div>
+        <details><summary>What can I recover?</summary><p>Plain text you edited after enabling capture in a supported text area or editable region. Formatting, files, embedded frames and some custom editors are outside this beta. If a page has changed, use Copy text in History.</p></details>
+        <details><summary>When is my draft saved?</summary><p>Typically after a one-second pause, every five seconds while typing, and when leaving a field. Sudden crashes can lose recent edits. Empty fields won’t replace your last saved draft.</p></details>
+        <details><summary>How do I restore my writing?</summary><p>Reopen the same page. If koggguard finds a matching draft, choose Restore on the banner or press Alt + Shift + R while it’s visible. To recover just part of a draft, place your cursor, open History and choose Compare. Select the missing passages, then insert or copy them. Undo is available while the popup stays open and the field is unchanged.</p></details>
+        <details><summary>Does it save sensitive information?</summary><p>koggguard skips password inputs, fields it identifies as sensitive and a list of protected sites. It can’t recognize every private detail in ordinary text. Exclude sensitive sites before typing. Choose Library → Vault &amp; backups to encrypt local drafts and clips. Site rules stay readable. Locking the vault pauses saving.</p></details>
+        <details><summary>Can I save a screenshot?</summary><p>Yes. Open Library → Clipboard and paste a screenshot, choose an image or add text. Select Save clip to keep it. koggguard never monitors your clipboard in the background.</p></details>
+        <details><summary>How long are drafts kept?</summary><p>History keeps up to 100 versions per field, 500 fields and 5 MiB in total. Pin a version to keep it through expiry. A full library of pinned drafts can block new saves. Create an encrypted backup in Library or clear old drafts in the popup.</p></details>
+        <details><summary>Can I use it on my phone or another computer?</summary><p>On desktop, opt in to encrypted sync for pinned versions. Use the same extension ID, browser sync account and sync passphrase on each device. Each can share up to 22 KiB of pinned data. Ordinary history and clips stay local. The <a class="inline" href="support.html#companions">Android and Windows previews</a> exchange text through encrypted files.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img width="25" height="28" alt="" src="mark.svg">koggguard</a>
+    <a href="privacy.html">Privacy policy</a>
+    <a href="support.html">Support</a>
+    <a href="https://github.com/ukeme02/koggguard">Project on GitHub ↗</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
 </body>
 </html>

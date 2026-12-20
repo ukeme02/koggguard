@@ -4,3 +4,14 @@ Thumbs.db
 node_modules/
 dist/
 *.log
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.apk
+*.exe
+*.koggguard
+.env
+.env.*

@@ -1,23 +1,48 @@
 {
   "manifest_version": 3,
-  "name": "TypoGuard",
-  "version": "0.2.0",
-  "description": "Privacy-first browser extension for recovering long-form text after accidental loss.",
-  "permissions": ["storage", "tabs"],
+  "name": "koggguard",
+  "version": "0.5.0",
+  "description": "Save drafts locally as you type and recover lost text from supported web forms and editors.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "alarms"
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "TypoGuard Recovery"
+    "default_title": "koggguard Recovery"
+  },
+  "background": {
+    "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["settings.js", "discovery.js", "safety.js", "capture.js", "storage.js", "recovery-banner.js", "sync.js", "importance.js", "content.js"],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["<all_urls>"],
-      "js": ["inject-restore.js"],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "settings.js",
+        "safety.js",
+        "discovery.js",
+        "capture.js",
+        "storage.js",
+        "inject-restore.js",
+        "recovery-banner.js",
+        "status.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "options_ui": {
+    "page": "library.html",
+    "open_in_tab": true
+  }
 }
