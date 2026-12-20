@@ -1,4 +1,4 @@
-# koggguard for Windows · 0.1.0 beta
+# koggguard for Windows · 0.2.0 beta
 
 Keep drafts, clipboard text and screenshots in one local library. This is a portable, unsigned x64 Windows app for PCs with .NET Framework 4.8 or newer. The browser extension is separate.
 
@@ -18,6 +18,12 @@ Keep drafts, clipboard text and screenshots in one local library. This is a port
 | Enter in search | Copy the selected match or the first match if none is selected. |
 | Ctrl + N | Make a new draft. |
 | Ctrl + S | Save your current changes. |
+
+## Appearance and accessibility
+
+Choose **Use glass** or **Use solid** next to the koggguard name to change how the panels look for this session. The app follows Windows transparency preferences when it opens. If desktop transparency is disabled, **Use glass** shows layered panels over the app’s own background. Windows settings stay unchanged.
+
+On supported Windows 11 PCs the editor requests the system Mica backdrop and the file dialog requests Acrylic. An opaque gradient works on earlier systems. Windows contrast themes take precedence over the appearance switch. Disabling Windows animation effects also suppresses the app’s motion. You can navigate by Tab and activate controls with the keyboard.
 
 ## Share text through an encrypted file
 
@@ -47,4 +53,4 @@ Run these commands in PowerShell from the repository root on 64-bit Windows with
 .\native\windows\build.ps1 -Package
 ```
 
-The executable is under `dist\native\windows-build\koggguard`. The package step also runs the tests and creates `dist\native\koggguard-windows-0.1.0.zip`. The test executable and synthetic transfer files stay outside the ZIP. Tests use a disposable local library, a synthetic PNG and offscreen WPF views. The browser and Android fixture checks run when the corresponding synthetic files are present in `dist\native`. Preview screenshots in that folder are generated from the same views. Physical keyboard shortcuts and live clipboard interaction need a separate desktop check.
+The executable is under `dist\native\windows-build\koggguard`. The package step also runs the tests and creates `dist\native\koggguard-windows-0.2.0.zip`. The test executable and synthetic transfer files stay outside the ZIP. Tests use a disposable local library, a synthetic PNG and offscreen WPF views. The browser and Android fixture checks run when the corresponding synthetic files are present in `dist\native`. Preview screenshots in that folder are generated from the same views, including glass, solid and high contrast layouts. A hidden native handle tests system backdrop setup or fallback. Physical keyboard shortcuts and live clipboard interaction need a separate desktop check.

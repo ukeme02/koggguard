@@ -74,6 +74,11 @@ test('find a saved passage, insert it and undo without losing newer edits', { ti
   assert.ok(id && noteId && id !== noteId);
 
   const popup = await ctx.newPage();
+  const display = await ctx.newCDPSession(popup);
+  await display.send('Emulation.setEmulatedMedia',{features:[
+    {name:'prefers-reduced-transparency',value:'no-preference'},
+    {name:'prefers-reduced-motion',value:'reduce'},
+  ]});
   await popup.exposeFunction('sendRequest', message => {
     messages.push(message);
     return page.evaluate(request => new Promise(resolve => {

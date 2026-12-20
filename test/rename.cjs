@@ -47,12 +47,16 @@ async function launch(profile, folder, verify, previousId) {
   }
 }
 
-test('desktop update preserves extension identity, encrypted drafts, pins, clips and settings',
-  { timeout: 90000 }, async t => {
-    const archive = unzipSync(fs.readFileSync(path.join(dist, 'typoguard-0.4.0.zip')));
+const releases = [
+  ['0.5.0',path.resolve(__dirname,'../landing/koggguard-0.5.0.zip')],
+  ['0.4.0',path.join(dist,'typoguard-0.4.0.zip')],
+];
+for (const [version,artifact] of releases) test('upgrade from '+version+' preserves identity, encrypted drafts, pins, clips and settings',
+  { timeout: 90000, skip: version === '0.4.0' && !fs.existsSync(artifact) }, async t => {
+    const archive = unzipSync(fs.readFileSync(artifact));
     const original = JSON.parse(Buffer.from(archive['manifest.json']).toString('utf8'));
     const current = JSON.parse(fs.readFileSync(path.join(desktop, 'manifest.json'), 'utf8'));
-    assert.equal(original.version, '0.4.0');
+    assert.equal(original.version, version);
     assert.ok(original.key, 'Use the original stable-ID desktop package');
     assert.equal(current.key, original.key, 'Changing this key orphans existing extension storage');
     assert.equal(current.name, source.name, 'Rebuild dist/desktop first');

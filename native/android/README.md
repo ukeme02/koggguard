@@ -1,10 +1,16 @@
 # koggguard for Android
 
-Version 0.1.0 is a native Android 8.0+ test build. It uses the same shield and paper-and-pine palette as the extension. There are no third-party runtime dependencies.
+Version 0.2.0 is a native Android 8.0+ beta. This build uses the same app ID, signing identity and storage format as the local 0.1.0 beta. Install the update over that build to retain the library. Export important drafts first.
+
+## Design and accessibility
+
+The library, writing surface and transfer controls use translucent native shapes with cached gradient fills and reflective edges. The app draws its own backdrop and original vector illustrations. The editor uses a denser surface for legibility. Transfer dialogs request [native window blur](https://developer.android.com/reference/android/view/Window#setBackgroundBlurRadius(int)) on Android 12+ where enabled, with a more opaque background on older devices or when unavailable.
+
+The app checks [Android animator settings](https://developer.android.com/reference/android/animation/ValueAnimator#areAnimatorsEnabled()) and touch exploration before animating screen entrances and button presses. Compact layouts collapse decoration first, with icon labels for assistive tools and a scrolling transfer panel. The keyboard can be dismissed to restore the full controls. There are no third-party runtime dependencies.
 
 ## Use the app
 
-1. Tap **+ New draft**. The editor saves after 750 ms of inactivity. Wait for **Saved on this device** or tap **Save** before leaving. Abrupt termination can lose pending edits. An empty edit leaves the last saved version intact.
+1. Tap **New draft**. The editor saves after 750 ms of inactivity. Wait for **Saved on device** or tap **Save** before leaving. Abrupt termination can lose pending edits. An empty edit leaves the last saved version intact.
 2. In another app, select plain text, choose **Share**, then **koggguard**. Review and edit the text before tapping **Save**. Returning to the library without saving asks for confirmation.
 3. Search the library by a word or phrase. Tap a card to edit, copy to the system clipboard or delete the local draft.
 
@@ -34,17 +40,17 @@ Use PowerShell with JDK 17, Android platform 35 and Android build tools 35.0.1. 
 .\native\android\test.ps1
 ```
 
-The build uses aapt2, javac, D8, zipalign and apksigner. It verifies the APK before placing it at `dist/native/koggguard-android-0.1.0.apk`. Keep the development signing key and password in `dist/android-build` private and securely backed up. Never publish that directory. A fresh checkout generates a different identity. Plan a protected release-signing setup before distributing production updates.
+The build uses aapt2, javac, D8, zipalign and apksigner. It verifies the APK before placing it at `dist/native/koggguard-android-0.2.0.apk`. Keep the development signing key and password in `dist/android-build` private and securely backed up. Never publish that directory. If the 0.1.0 APK is present, the build verifies that its signing certificate matches the new package before replacing the output. A fresh checkout without the original signing material generates a different identity. Plan a protected release-signing setup before distributing production updates.
 
 The JVM test script downloads a checksum-pinned JSON library for desktop tests only. It produces an encrypted, synthetic `dist/native/android-test.koggguard` fixture. Use `-Fixture` with another synthetic file encrypted with `sample-interop-2026` to test import. Never use the test passphrase for real drafts.
 
 ## Verification scope
 
-The local build passed APK v2 and v3 signature checks, zip alignment and packaged manifest inspection. JVM tests covered text search, Unicode and whitespace preservation, passphrase failure, altered data rejection, duplicate handling, skipped-item counts, size limits and import of synthetic browser and Windows exports.
+The local build passed APK v2 and v3 signature checks, zip alignment and packaged manifest inspection. The original 0.1.0 certificate and new certificate matched. JVM tests covered 320 viewport and font-scale policy combinations, Unicode search previews, text search, Unicode and whitespace preservation, passphrase failure, altered data rejection, duplicate handling, skipped-item counts, size limits and import of synthetic browser and Windows exports.
 
 **Device verification remains open.** Before a production release, run the following checks with synthetic text on physical devices or emulators.
 
-- Test a fresh install, share, discard, save, search, copy, edit, rotate and relaunch on Android 8 and Android 15 or newer.
+- Test a fresh install and an in-place update. Share, discard, save, search, copy, edit, rotate and relaunch on Android 8 and Android 15 or newer.
 - Verify the Android Keystore-backed database survives app restarts, device locking and a signed update. Confirm deletion removes the selected draft.
-- Test keyboard layout, accessibility, long multilingual drafts, interrupted saves and storage-full errors.
+- Review tablet, landscape and split-screen layouts. Check the soft keyboard, gesture navigation, TalkBack, large type, disabled animation scales and blur fallback. Test long multilingual drafts, interrupted saves and storage-full errors.
 - Open an encrypted backup in the document picker, verify the preview and cancel it. Repeat with an incorrect passphrase, a duplicate and an image clip. Merge and export, then open the result on a second device.

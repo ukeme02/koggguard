@@ -1,4 +1,4 @@
-# koggguard 0.5.0 desktop beta compatibility
+# koggguard 0.6.0 desktop beta compatibility
 
 Checked on Windows with Playwright Chromium 145.0.7632.6 and a fresh, isolated profile. The first run starts paused. Tests that save writing turn capture on through Library → Protection. All sample text was synthetic. No personal accounts, existing browser profiles or live messages were used.
 
@@ -25,7 +25,7 @@ The offline suite runs 14 scenarios on loopback pages. All 14 passed. It loads t
 
 The restore comparison uses browser-rendered plain text. Chromium can expose two newlines between paragraph blocks. Attachments, rich formatting and editor-specific internal state are outside this check. A sudden shutdown before a write confirms can still lose recent typing. A website may also change the contents after the brief post-restore check.
 
-## Public, signed-out checks
+## Public, signed-out checks on 0.5.0
 
 A separate run visited six public pages with capture paused. No fields registered and no drafts were saved. After all other public pages were closed, the browser went offline and HTTP requests were blocked before capture was enabled and synthetic text was entered into the two demo forms. Neither form was submitted.
 

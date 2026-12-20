@@ -61,6 +61,7 @@ namespace Koggguard
         void SetMode(int newMode)
         {
             mode = newMode;
+            Glass.Reveal(Get<StackPanel>("Pane"), 5);
             Views.Activate(Button("Import"), mode == Import);
             Views.Activate(Button("Export"), mode == Export);
             Views.Activate(Button("Merge"), mode == Merge);

@@ -14,8 +14,8 @@ using System.Windows.Media.Imaging;
 
 [assembly: AssemblyProduct("koggguard")]
 [assembly: AssemblyTitle("koggguard for Windows")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 
 namespace Koggguard
 {
@@ -55,6 +55,7 @@ namespace Koggguard
         {
             var app = new Application();
             app.Resources = (ResourceDictionary)Load("Theme");
+            Glass.EnableButtons();
             return app;
         }
 
@@ -69,13 +70,24 @@ namespace Koggguard
             }
             window.Width = Math.Min(window.Width, SystemParameters.WorkArea.Width);
             window.Height = Math.Min(window.Height, SystemParameters.WorkArea.Height);
+            Glass.Attach(window, name == "Sync");
             return window;
         }
 
         internal static void Activate(Button button, bool active)
         {
-            button.Background = active ? new SolidColorBrush(Color.FromRgb(221,237,227)) : Brushes.White;
-            button.BorderBrush = (Brush)Application.Current.Resources[active ? "Pine" : "Line"];
+            if (active)
+            {
+                button.SetResourceReference(Control.BackgroundProperty, "Pressed");
+                button.SetResourceReference(Control.BorderBrushProperty, "Rim");
+                button.SetResourceReference(Control.ForegroundProperty, "OnPressed");
+            }
+            else
+            {
+                button.Background = button.BorderBrush = Brushes.Transparent;
+                button.SetResourceReference(Control.ForegroundProperty, "Ink");
+            }
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? "Selected" : "");
         }
 
         internal static void Failure(Window owner, Exception error, string fallback)
@@ -159,7 +171,7 @@ namespace Koggguard
             Label("TitleHint").Visibility = title.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
             Label("BodyHint").Text = image ? "Add an optional note…" : "Start writing here, or preview text or a screenshot from your clipboard.";
             Label("BodyHint").Visibility = body.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
-            Label("Category").Text = previewing ? "CLIPBOARD PREVIEW" : image ? "SCREENSHOT" : "DRAFT";
+            Label("Category").Text = previewing ? "Clipboard preview" : image ? "Screenshot" : "Draft";
             Label("State").Text = Dirty ? "Unsaved" : active == null ? "New" :
                 "Saved " + DateTimeOffset.FromUnixTimeMilliseconds(active.Updated).LocalDateTime.ToString("d MMM yyyy · HH:mm");
             Button("Save").Content = image ? "Save image" : "Save draft";
@@ -201,6 +213,7 @@ namespace Koggguard
             list.SelectedItem = active;
             adjusting = false;
             Update();
+            Glass.Reveal(Get<Grid>("Document"), 5);
         }
 
         void Refresh()
@@ -210,6 +223,7 @@ namespace Koggguard
             var found = library.Items.Where(e => (filter == 0 || (filter == 2) == e.IsImage) && e.Matches(q)).ToList();
             list.ItemsSource = found;
             list.SelectedItem = active;
+            Get<StackPanel>("EmptyPane").Visibility = found.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
             Label("Empty").Text = found.Count > 0 ? "" : library.Items.Count == 0 ?
                 "Saved drafts and screenshots will appear here." : "No matches. Try a different search or filter.";
             Label("SearchHint").Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
@@ -219,6 +233,7 @@ namespace Koggguard
 
         void Filter(int index)
         {
+            if (filter != index) Glass.Reveal(list, 4);
             filter = index;
             Views.Activate(Button("All"), index == 0);
             Views.Activate(Button("Drafts"), index == 1);

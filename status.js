@@ -48,14 +48,26 @@
     const style = document.createElement('style');
     style.textContent = `
       div{width:max-content;max-width:100%;box-sizing:border-box;margin-left:auto;
-        padding:4px 10px;display:flex;gap:6px;align-items:center;border:1px solid #cddfd7;
-        border-radius:16px;background:#f8fcf9;color:#125743;box-shadow:0 2px 8px #132d2714;
-        font:500 12px/1.35 system-ui,sans-serif;letter-spacing:normal;font-variant-numeric:tabular-nums}
-      div::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
+        padding:5px 11px;display:flex;gap:7px;align-items:center;border:1px solid #fffc;
+        background:linear-gradient(140deg,#fbfffcf7,#dcf7efda);color:#074d41;
+        border-radius:30px;backdrop-filter:blur(18px) saturate(145%);
+        box-shadow:inset 0 1px 1px #fff,0 0 0 1px #133f361f,0 3px 9px #0c412d21;
+        font:550 12px/1.35 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:normal;
+        font-variant-numeric:tabular-nums;animation:arrive .22s ease-out}
+      div::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:currentColor;
+        box-shadow:0 0 0 3px #0b9b7421,inset 0 1px 1px #ffffff80}
+      .saved::before{background:#0a7b64}
       .ready::before{background:transparent;box-shadow:inset 0 0 0 1.5px}
-      .pending{background:#fffaf0;color:#865006;border-color:#ecd6af}
-      .failed{background:#fff5f3;color:#a72f22;border-color:#e9b9b0}
-      .paused,.excluded,.unsupported,.locked{background:#f8f9fb;color:#525c69;border-color:#dce1e8}
+      .pending{background:linear-gradient(145deg,#fffefaef,#ffebcadf);color:#764604}
+      .pending::before{background:transparent;border:1.5px solid currentColor;border-right-color:transparent;
+        box-shadow:none;animation:spin .85s linear infinite}
+      .failed{background:#fff6f2ed;color:#922418;border-color:#e9b9b0}
+      .failed::before{box-shadow:0 0 0 3px #c9453321}
+      .paused,.excluded,.unsupported,.locked{background:#f8f9fbee;color:#434f60;border-color:#dce1e8}
+      @keyframes spin{to{transform:rotate(360deg)}}
+      @keyframes arrive{from{transform:translateY(3px) scale(.985)}to{transform:none}}
+      @media(prefers-reduced-motion:reduce){div,div::before{animation:none!important}}
+      @media(prefers-reduced-transparency:reduce){div[class]{background:linear-gradient(145deg,#fff,#f0f8f5);backdrop-filter:none}}
       @media(forced-colors:active){div{border:1px solid CanvasText}}
     `;
     panel = document.createElement('div');

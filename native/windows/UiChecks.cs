@@ -48,7 +48,12 @@ namespace Koggguard
             db.Commit(new Entry[0]);
             var editor = new Editor(db, false);
             var win = editor.Window;
-            Render(win, Path.Combine(destination, "windows-empty.png"), 785, 460);
+            Check(!Glass.AllowMotion(false,true,false) && !Glass.AllowMotion(true,true,true) &&
+                  !Glass.AllowMotion(false,false,true) && Glass.AllowMotion(false,true,true),
+                  "Windows animation and contrast preferences suppress motion");
+            Glass.Palette(win, false, false);
+            Check(((LinearGradientBrush)win.FindResource("Rail")).GradientStops.All(s => s.Color.A == 255), "opaque panes when Windows transparency is off");
+            Render(win, Path.Combine(destination, "windows-empty.png"), 808, 485);
             var title = (TextBox)win.FindName("Title");
             var body = (TextBox)win.FindName("Body");
             var search = (TextBox)win.FindName("Search");
@@ -76,10 +81,18 @@ namespace Koggguard
             Click(win, "Images");
             Check(list.Items.Count == 0, "screenshot filter excludes text");
             Click(win, "All");
-            Render(win, Path.Combine(destination, "windows.png"), 1012, 643);
+            Render(win, Path.Combine(destination, "windows-opaque.png"), 1094, 696);
+            Glass.Palette(win, true, false);
+            Check(((Control)win.FindName("Light")).Visibility == Visibility.Collapsed &&
+                win.FindResource("Ink") == SystemColors.WindowTextBrush, "high contrast uses Windows text and hides decorative light");
+            Render(win, Path.Combine(destination, "windows-contrast.png"), 808, 485);
+            Glass.Palette(win, false, true);
+            Check(((LinearGradientBrush)win.FindResource("Rail")).GradientStops.All(s => s.Color.A < 255), "glass panes on transparent material");
+            Render(win, Path.Combine(destination, "windows.png"), 1094, 696);
             var dialog = new SyncDialog(db, (Entry)list.SelectedItem);
+            Glass.Palette(dialog.Window, false, true);
             Click(dialog.Window, "Export");
-            Render(dialog.Window, Path.Combine(destination, "windows-sync.png"), 546, 633);
+            Render(dialog.Window, Path.Combine(destination, "windows-sync.png"), 572, 682);
             Check(((ListBox)dialog.Window.FindName("Options")).Items.Count == 3, "export selection contains saved text");
             Click(dialog.Window, "Merge");
             Check(((StackPanel)dialog.Window.FindName("Selection")).Visibility == Visibility.Collapsed, "merge selection indicates all text");
@@ -94,6 +107,19 @@ namespace Koggguard
             var syncScreens = new SyncDialog(db, null);
             Click(syncScreens.Window, "Export");
             Check(((ListBox)syncScreens.Window.FindName("Options")).Items.Count == 2, "screenshots excluded from text transfer");
+            // Exercise the native backdrop setup on a hidden handle, leaving the
+            // user's transparency settings unchanged and the hotkey disabled.
+            var handle = new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+            Check(handle != IntPtr.Zero && win.Background != null, "native backdrop initialization or opaque fallback");
+            if (!SystemParameters.HighContrast)
+            {
+                string oldMode = (string)((Button)win.FindName("Appearance")).Content;
+                Click(win, "Appearance");
+                Check((string)((Button)win.FindName("Appearance")).Content != oldMode,
+                      "session-only material switch updates the live native window");
+                Click(win, "Appearance");
+            }
+            win.Close();
             app.Shutdown();
         }
     }

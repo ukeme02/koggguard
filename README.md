@@ -1,16 +1,20 @@
 # koggguard
 
-koggguard 0.5.0 is a desktop browser extension for lost drafts. Save and compare versions, insert a missing passage without replacing the current text, and keep a private collection of text clips and screenshots.
+koggguard 0.6.0 is a desktop browser extension for lost drafts. Save and compare versions, insert a missing passage without replacing the current text, and keep a private collection of text clips and screenshots.
 
 ## Try the desktop beta
 
-[Try the demo](https://ukeme02.github.io/koggguard/) · [Download the new-install ZIP](https://ukeme02.github.io/koggguard/koggguard-0.5.0.zip) · [Privacy](https://ukeme02.github.io/koggguard/privacy.html) · [Support](https://ukeme02.github.io/koggguard/support.html)
+[Try the demo](https://ukeme02.github.io/koggguard/) · [Download the new-install ZIP](https://ukeme02.github.io/koggguard/koggguard-0.6.0.zip) · [Privacy](https://ukeme02.github.io/koggguard/privacy.html) · [Support](https://ukeme02.github.io/koggguard/support.html)
 
 The demo simulates full-draft recovery in memory.
 
 1. For a new installation, extract the ZIP to a permanent folder. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, then select the folder containing `manifest.json`.
-2. If updating from TypoGuard or koggguard 0.4.1, keep the same installation folder and choose the matching build. For the standard 0.4.x ZIP, use the standard koggguard ZIP. For the 0.3.0 or 0.4.x upgrade build, use the koggguard upgrade ZIP. Extract over the previous files and click **Reload** on the extension card. There is no need to uninstall. The extension ID, saved preferences and local history are preserved. When no previous preferences exist, Protection opens with saving paused. Verify Enable capture after the update. Backups saved as .typoguard still open. New backups use .koggguard.
+2. If updating from an older unpacked installation, keep the same installation folder and choose the matching build. For the standard 0.4.x or 0.5.x ZIP, use the standard koggguard ZIP. For the 0.3.0 or an upgrade build, use the koggguard upgrade ZIP. Extract over the previous files and click **Reload** on the extension card. There is no need to uninstall. The extension ID, saved preferences and local history are preserved. When no previous preferences exist, Protection opens with saving paused. Verify Enable capture after the update. Backups saved as .typoguard still open. New backups use .koggguard.
 3. For a fresh install, go to Library → Protection. Choose your sites, then select **Enable capture**. Pin koggguard in the toolbar. Reload open tabs. Try typing in a supported text area or editable region on an ordinary HTTP or HTTPS page.
+
+## Appearance
+
+Choose System, Glass or Solid in Library → Protection. The website’s layers button switches surfaces for a single visit. Windows follows system settings and has a session switch of its own. Reduced-motion preferences are respected. Some effects depend on hardware and OS support.
 
 ## Recover writing
 
@@ -42,6 +46,10 @@ Enable browser extension sync on both desktops under the same account. Confirm b
 
 ## Native developer previews
 
+[Download Windows and Android](https://ukeme02.github.io/koggguard/#install) · [Published checksums](https://ukeme02.github.io/koggguard/SHA256SUMS.txt)
+
+The Windows ZIP contains an unsigned portable application. The Android APK is signed with a development key. Device testing is pending. Keep your own copies of important writing.
+
 - [Windows](native/windows/README.md) provides a desktop library, a shortcut picker, an editor and explicit clipboard previews.
 - [Android](native/android/README.md) accepts shared text, works offline and lets you search saved drafts.
 - For a manual transfer from Chrome, pin a version in History. In Vault & backups select **Transfer only pinned text** and download the encrypted file. Open it with a companion. Return selected text with the app’s export and **Read a backup** in Chrome. Keep your originals until you verify the copy. The companions can merge distinct text versions through a file. Browser account sync is a separate feature.
@@ -58,9 +66,9 @@ npm test
 npm run build
 ```
 
-- `dist/desktop` and `dist/koggguard-0.5.0.zip` use the same development ID on fresh installs. The public development key is used for identity only. A future store listing needs its assigned identity.
-- `dist/extension` and `dist/koggguard-0.5.0-upgrade.zip` keep the prior path-based development identity. IDs can differ across computers with this variant.
-- `landing/` is a complete static site. The build refreshes its extension ZIP and `dist/koggguard-site.zip`.
+- `dist/desktop` and `dist/koggguard-0.6.0.zip` use the same development ID on fresh installs. The public development key is used for identity only. A future store listing needs its assigned identity.
+- `dist/extension` and `dist/koggguard-0.6.0-upgrade.zip` keep the prior path-based development identity. IDs can differ across computers with this variant.
+- `landing/` is a complete static site. The build refreshes the extension ZIPs, checksums and `dist/koggguard-site.zip`. Use `node scripts/build.cjs --native` to include new companion binaries only after rebuilding and verifying both native apps. Preserve the APK signing identity for updates.
 
 Run `node scripts/brand.cjs --screens` after the complete test suite to refresh the branded listing graphics in `dist/store`. Run `npm run build` again and `node scripts/release-check.cjs` to verify the archives and assemble the submission kit. The [store copy and reviewer guide](docs/STORE-LISTING.md) accompany the separate store upload without the development key.
 

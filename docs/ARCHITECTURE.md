@@ -1,6 +1,6 @@
 # koggguard architecture
 
-## Current checkpoint · Desktop beta 0.5.0
+## Current checkpoint · Desktop beta 0.6.0
 
 koggguard is the new display name. The browser extension identity, local database keys, encrypted backup format, message protocol and sync namespaces remain unchanged from 0.4.0. Older technical notes refer to the previous name.
 

@@ -21,6 +21,22 @@
     if (!error && text) timer = setTimeout(() => { node.hidden = true; }, 5500);
   }
   function handle(error) { notify(error.message || 'Could not finish that action.', true); }
+  // Keep the finish local and independent of vault and capture preferences.
+  const reduceGlass = matchMedia('(prefers-reduced-transparency: reduce)');
+  function applySurface(value) {
+    const mode = ['glass', 'solid'].includes(value) ? value : 'system';
+    document.documentElement.dataset.surface = mode === 'system' ? (reduceGlass.matches ? 'solid' : 'glass') : mode;
+    el('surface').value = mode;
+  }
+  reduceGlass.addEventListener('change', () => applySurface(el('surface').value));
+  chrome.storage.local.get('tg_surface').then(data => applySurface(data.tg_surface)).catch(handle);
+  el('surface').addEventListener('change', async event => {
+    const before = document.documentElement.dataset.surface;
+    const value = event.target.value;
+    applySurface(value);
+    try { await chrome.storage.local.set({tg_surface: value}); }
+    catch { applySurface(before); notify('Could not save the appearance setting.', true); }
+  });
   function listen(node, event, callback) {
     node.addEventListener(event, async e => {
       try { await callback(e); } catch (error) { handle(error); }
@@ -82,6 +98,7 @@
       else link.removeAttribute('aria-current');
     }
     el('state').textContent = vault.locked ? 'Vault locked' : vault.encrypted ? 'Encrypted · Unlocked' : 'Local library · Unencrypted';
+    el('state').dataset.vault = vault.locked ? 'locked' : vault.encrypted ? 'open' : 'plain';
     el('lock').hidden = !vault.encrypted || vault.locked;
     el('oldPass').hidden = el('disableBox').hidden = !vault.encrypted;
     el('protect').elements.current.required = vault.encrypted;
@@ -263,6 +280,7 @@
     el('expiryDays').value = String(prefs.expiryDays);
     el('pauseState').textContent = prefs.pauseUntil ? 'Paused until ' + human(prefs.pauseUntil) :
       prefs.captureEnabled ? 'Saving on eligible sites' : 'Capture is off';
+    el('pauseState').dataset.saving = String(prefs.captureEnabled && !prefs.pauseUntil);
     el('pause').textContent = prefs.pauseUntil ? 'Resume now' : 'Pause for 15 minutes';
     el('pause').disabled = !prefs.captureEnabled;
     el('protected').textContent = prefs.protectedSites.join(', ');
@@ -449,6 +467,7 @@
     return display();
   });
   chrome.storage.onChanged.addListener((changes,area) => {
+    if (area === 'local' && changes.tg_surface) applySurface(changes.tg_surface.newValue);
     if (area === 'local' && (changes.tg_locked || (changes.tg_vault && !changes.tg_vault.oldValue !== !changes.tg_vault.newValue))) {
       if (changes.tg_locked?.newValue) { generation++; vault.locked = true; forget(); }
       display().catch(handle);

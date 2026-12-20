@@ -24,14 +24,18 @@
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z"/></symbol>
   </svg>
-  <header class="wrap topbar">
+  <header class="wrap topbar glass">
     <a class="brand" href="#top"><img width="33" height="37" src="mark.svg" alt="">koggguard</a>
     <nav aria-label="Main">
       <a href="#demo">How it works</a>
       <a href="#privacy">Privacy</a>
       <a href="#faq">FAQ</a>
+      <a href="support.html">Support</a>
     </nav>
-    <a class="button small" href="#install">Get koggguard <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    <div class="header-tools">
+      <button type="button" class="material" aria-label="Glass effects" aria-pressed="false" title="Glass effects" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path class="sheet" d="m12 3 10 5-10 5L2 8z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/></svg></button>
+      <a class="button small" href="#install">Downloads <svg aria-hidden="true"><use href="#download"/></svg></a>
+    </div>
   </header>
   <main>
     <section class="wrap hero">
@@ -40,14 +44,15 @@
           <path d="M2 17Q100 -6 289 4Q332 6 348 11Q285 6 197 9Q90 11 2 20Z" fill="#dc7c48"/>
           <path d="M93 17Q180 9 257 13Q289 13 318 16Q180 12 93 19Z" fill="#dc7c48"/>
         </svg></em></h1>
-        <p>Closed a tab mid-reply? Turn on draft saving to recover your words, right down to a missing paragraph.</p>
+        <p>Recover a lost reply in Chrome. Keep writing on Windows or Android, even when you’re offline.</p>
         <div class="actions">
-          <a class="button" href="#install"><svg class="chrome" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a11.6 11.6 0 0 1 20 0H12a6 6 0 0 0-5.9 5.2ZM23 8a11.6 11.6 0 0 1-9.8 15.5l5-8.6A6.3 6.3 0 0 0 17 8ZM10.8 23.5A11.6 11.6 0 0 1 1.1 8l5 8.2a6.3 6.3 0 0 0 7 2Z"/><circle cx="12" cy="12" r="4.3"/></svg>Get it for Chrome</a>
+          <a class="button" href="#install"><svg aria-hidden="true"><use href="#download"/></svg>Get koggguard</a>
           <a class="demo-link" href="#demo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path class="play" d="m10 8 6 4-6 4Z"/></svg>Try the demo</a>
         </div>
-        <p class="meta"><svg aria-hidden="true"><use href="#lock"/></svg> Local storage <b>·</b> No account <b>·</b> Free beta</p>
+        <p class="meta"><svg aria-hidden="true"><use href="#lock"/></svg> Free beta <b>·</b> Local storage <b>·</b> No account</p>
       </div>
       <div class="art" aria-hidden="true">
+        <div class="lens"></div>
         <svg class="flight" viewBox="0 0 650 480">
           <path d="M683 330C589 360 500 255 446 321C390 392 539 401 510 335C480 265 400 453 230 401" fill="none" stroke="#6c9385" stroke-dasharray="7 8" stroke-width="1.9" stroke-linecap="round"/>
           <use href="#star" x="93" y="96" width="34" height="34" fill="#d66c39"/>
@@ -55,6 +60,55 @@
           <use href="#star" x="575" y="246" width="20" height="20" fill="#12604d"/>
         </svg>
         <img src="swallow.png" alt="" width="1536" height="1024" fetchpriority="high">
+        <div class="restored glass"><span><svg><use href="#check"/></svg></span>Draft restored</div>
+      </div>
+    </section>
+
+    <section class="wrap downloads" id="install" aria-labelledby="install-title">
+      <div class="download-intro">
+        <h2 id="install-title">Choose your <em>download.</em></h2>
+        <a class="inline" href="support.html">Setup &amp; upgrades <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="platforms">
+        <article class="platform glass" id="chrome">
+          <div class="device-heading">
+            <div class="glyph"><svg aria-hidden="true" viewBox="0 0 32 32"><circle fill="#fff" cx="16" cy="16" r="14"/><path d="M3.9 9A14 14 0 0 1 28.6 10H16a6 6 0 0 0-5.2 9Z" fill="#e9503c"/><path d="M28.6 10A14 14 0 0 1 16 30l5.2-11a6 6 0 0 0-5.2-9Z" fill="#f5bc24"/><path d="M16 30A14 14 0 0 1 3.9 9l6.9 10a6 6 0 0 0 10.4 0Z" fill="#269e64"/><circle stroke="#fff" stroke-width="1.6" fill="#3685e9" cx="16" cy="16" r="6"/></svg></div>
+            <div><h3>Chrome</h3><p>Desktop extension · 0.6.0</p></div>
+          </div>
+          <p>Recover lost replies and compare drafts without losing your latest edits.</p>
+          <a class="button" href="koggguard-0.6.0.zip" download="koggguard-0.6.0.zip" aria-label="Download Chrome beta ZIP"><svg aria-hidden="true"><use href="#download"/></svg>Download ZIP</a>
+          <span class="build-info">Beta · Manual installation</span>
+        </article>
+        <article class="platform glass" id="windows">
+          <div class="device-heading">
+            <div class="glyph"><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="#0b87e3" d="M3 3h12v12H3zm14 0h12v12H17zM3 17h12v12H3zm14 0h12v12H17z"/></svg></div>
+            <div><h3>Windows</h3><p>Portable app · 0.2.0</p></div>
+          </div>
+          <p>Find a draft with <kbd>Ctrl + Alt + K</kbd> or save clipboard text and screenshots on demand.</p>
+          <a class="button" href="koggguard-windows-0.2.0.zip" download="koggguard-windows-0.2.0.zip" aria-label="Download Windows ZIP"><svg aria-hidden="true"><use href="#download"/></svg>Download ZIP</a>
+          <span class="build-info">Unsigned preview · Windows x64</span>
+        </article>
+        <article class="platform glass" id="android">
+          <div class="device-heading">
+            <div class="glyph"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="m7 5 4 7m14-7-4 7" stroke="#128656" stroke-linecap="round" stroke-width="2"/><path fill="#128656" d="M1 24a15 15 0 0 1 30 0Z"/><g fill="#fff"><circle cx="9.5" cy="18" r="1.6"/><circle cx="22.5" cy="18" r="1.6"/></g></svg></div>
+            <div><h3>Android</h3><p>Offline app · 0.2.0</p></div>
+          </div>
+          <p>Share text to your library, start a draft offline and find it later by searching.</p>
+          <a class="button" href="koggguard-android-0.2.0.apk" download="koggguard-android-0.2.0.apk" aria-label="Download Android APK"><svg aria-hidden="true"><use href="#download"/></svg>Download APK</a>
+          <span class="build-info">Android 8+ · Device testing pending</span>
+        </article>
+      </div>
+      <div class="install-links">
+        <details>
+          <summary>How to install the Chrome beta</summary>
+          <ol>
+            <li>Extract the ZIP into a permanent folder.</li>
+            <li>Open <code>chrome://extensions</code> and enable Developer mode.</li>
+            <li>Choose <strong>Load unpacked</strong> and select the folder containing <code>manifest.json</code>.</li>
+            <li>Choose your sites in Protection, select <strong>Enable capture</strong> and reload open tabs.</li>
+          </ol>
+        </details>
+        <p><a href="support.html#companions">App setup and transfers</a><span>·</span><a href="SHA256SUMS.txt">Checksums</a></p>
       </div>
     </section>
 
@@ -63,12 +117,12 @@
         <div class="tag">Interactive demo</div>
         <h2 id="demo-title">Go ahead.<br> <em>Lose a draft.</em></h2>
         <p>Edit the sample reply, then simulate a tab closing. See how it feels to get your words back.</p>
-        <p class="note">This demo keeps text in memory until you reload or reset it.</p>
+        <p class="note">The demo clears your text when you reload or reset.</p>
       </div>
-      <div class="window">
+      <div class="window glass">
         <div class="window-top"><i></i><i></i><i></i><strong>New reply</strong><span id="state" role="status">Draft saved</span></div>
         <label for="draft">Your message</label>
-        <textarea id="draft" data-typoguard-ignore spellcheck="false" autocomplete="off" maxlength="10000" placeholder="Write a sample reply…">Hey Sam,
+        <textarea id="draft" data-typoguard-ignore data-koggguard-ignore spellcheck="false" autocomplete="off" maxlength="10000" placeholder="Write a sample reply…">Hey Sam,
 
 I found that book we talked about. I left a note on page 42 so you’ll know exactly where to start.</textarea>
         <div class="demo-controls">
@@ -100,33 +154,6 @@ I found that book we talked about. I left a note on page 42 so you’ll know exa
       </div>
     </section>
 
-    <section class="wrap split" id="install" aria-labelledby="install-title">
-      <div>
-        <div class="tag">Chrome desktop · Beta 0.5.0</div>
-        <h2 id="install-title">Try <em>koggguard.</em></h2>
-        <p>Free for desktop Chrome. Install the ZIP manually, then choose which sites can save your drafts.</p>
-        <a class="button" href="koggguard-0.5.0.zip" download="koggguard-0.5.0.zip"><svg aria-hidden="true"><use href="#download"/></svg>Download beta ZIP</a>
-      </div>
-      <ol>
-        <li><strong>Extract the ZIP</strong><p>Keep the folder somewhere permanent.</p></li>
-        <li><strong>Open Chrome’s extensions page</strong><p>Enter <code>chrome://extensions</code> in the address bar, then turn on Developer mode.</p></li>
-        <li><strong>Select Load unpacked</strong><p>Choose the folder containing <code>manifest.json</code>.</p></li>
-        <li><strong>Turn on draft saving</strong><p>In Protection, choose your sites and select Enable capture. Reload any open tabs. <a class="inline" href="support.html">Read the setup guide</a></p></li>
-      </ol>
-    </section>
-    <section class="wrap split" id="companions" aria-labelledby="companions-title">
-      <div>
-        <div class="tag">Companion previews</div>
-        <h2 id="companions-title">Take a draft<br> <em>with you.</em></h2>
-      </div>
-      <div class="platforms">
-        <h3>Windows</h3>
-        <p>Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> while the app is running to find a draft. Preview text or a screenshot before saving it.</p>
-        <h3>Android</h3>
-        <p>Share text to koggguard or start a draft offline. Find it again by searching for a few words.</p>
-        <p><a class="inline" href="support.html#companions">About the developer builds and encrypted transfers →</a></p>
-      </div>
-    </section>
     <section class="wrap split" id="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Good to <em>know.</em></h2>
       <div>
@@ -142,6 +169,7 @@ I found that book we talked about. I left a note on page 42 so you’ll know exa
   </main>
   <footer class="wrap">
     <a class="brand" href="#top"><img width="25" height="28" alt="" src="mark.svg">koggguard</a>
+    <a href="#install">Downloads</a>
     <a href="privacy.html">Privacy policy</a>
     <a href="support.html">Support</a>
     <a href="https://github.com/ukeme02/koggguard">Project on GitHub ↗</a>

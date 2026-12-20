@@ -14,7 +14,8 @@ const assert = require('node:assert/strict');
     async function render(width,height,output,html,transparent=false) {
       await page.setViewportSize({width,height});
       await page.evaluate(({html,transparent})=>{
-        document.body.style.cssText='overflow:hidden;background:'+(transparent?'transparent':'#fbf9f2');
+        document.body.removeAttribute('id');
+        document.body.style.cssText='overflow:hidden;background:'+(transparent?'transparent':'radial-gradient(ellipse at 82% 30%,#bfebea,transparent 60%),radial-gradient(ellipse at 10% 70%,#fff0d9,transparent 62%),#f7faf4');
         document.body.innerHTML=html;
         return Promise.all([document.fonts.ready,...[...document.images].map(img=>img.decode())]);
       },{html,transparent});

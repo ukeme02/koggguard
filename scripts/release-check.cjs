@@ -28,6 +28,12 @@ for (const entry of allow) {
 }
 assert.ok(!manifest.key);
 assert.equal(JSON.parse(Buffer.from(desktop['manifest.json'])).key,read('scripts/desktop-public-key.txt').toString().trim());
+const checksums = Buffer.from(site['SHA256SUMS.txt']).toString().trim().split(/\r?\n/);
+assert.equal(checksums.length,4);
+for(const row of checksums) {
+  const [checksum, filename] = row.split('  ');
+  assert.equal(checksum,hash(site[filename]),filename);
+}
 const kit = { [path.basename(file('-store'))]:read(file('-store')), 'LISTING.md':read('docs/STORE-LISTING.md') };
 for (const [asset,w,h] of [
   ['icon',128,128],['small-tile',440,280],['marquee',1400,560],
@@ -43,8 +49,9 @@ fs.writeFileSync(file('-submission-kit'),zipSync(kit,{level:9}));
 console.log('Verified store, desktop and upgrade archives, submission kit, site and branding for', prefix);
 const files = [file(''),file('-upgrade'),file('-store'),file('-submission-kit'),'dist/koggguard-site.zip'];
 if(process.argv.includes('--native')) {
-  for(const f of ['koggguard-android-0.1.0.apk','koggguard-windows-0.1.0.zip']) {
+  for(const f of ['koggguard-android-0.2.0.apk','koggguard-windows-0.2.0.zip']) {
     const target='dist/native/'+f;
+    assert.equal(hash(read(target)),hash(site[f]),'Different public artifact for '+f);
     const entries=Object.keys(unzipSync(read(target)));
     assert.ok(!entries.some(x=>/\.jks$|\.p12$|\.keystore$|\.koggguard$|\.pfx$|\.dat$|\.key$|\.pem$/i.test(x)));
     assert.ok(entries.some(x=>/\.exe$|^classes\.dex$/.test(x)));

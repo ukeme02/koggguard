@@ -11,6 +11,7 @@ dist/
 *.pem
 *.key
 *.apk
+!landing/koggguard-android-0.2.0.apk
 *.exe
 *.koggguard
 .env

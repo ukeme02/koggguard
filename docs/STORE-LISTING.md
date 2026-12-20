@@ -54,6 +54,6 @@ Review the live data-use fields before certifying them. The extension handles we
 
 ## Assets and release checks
 
-Use the inner **koggguard-0.5.0-store.zip** as the extension upload. Its manifest is at the root, with no development identity key. The larger submission kit is for the maintainer. It contains the upload, five screenshots, icon, small promotional tile and marquee. The unpacked desktop ZIP on the website uses a development key. Confirm the assigned store ID and test updates before directing existing users to a store installation. Create an encrypted backup before changing installation type.
+Use the inner **koggguard-0.6.0-store.zip** as the extension upload. Its manifest is at the root, with no development identity key. The larger submission kit is for the maintainer. It contains the upload, five screenshots, icon, small promotional tile and marquee. The unpacked desktop ZIP on the website uses a development key. Confirm the assigned store ID and test updates before directing existing users to a store installation. Create an encrypted backup before changing installation type.
 
 Official references for the [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [images](https://developer.chrome.com/docs/webstore/images), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) and [user data](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).

@@ -38,6 +38,19 @@
   let activeComparison, undo, undoExpiry;
   let operation = 0;
 
+  const reduceGlass = matchMedia('(prefers-reduced-transparency: reduce)');
+  let surface;
+  function applySurface(value) {
+    surface = value;
+    document.documentElement.dataset.surface = ['glass', 'solid'].includes(value)
+      ? value : reduceGlass.matches ? 'solid' : 'glass';
+  }
+  reduceGlass.addEventListener('change', () => applySurface(surface));
+  chrome.storage.local.get('tg_surface').then(data => applySurface(data.tg_surface)).catch(() => applySurface());
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && changes.tg_surface) applySurface(changes.tg_surface.newValue);
+  });
+
   function notify(message, error = false) {
     if (!status) return;
     status.textContent = message;
@@ -51,6 +64,17 @@
     if (text !== undefined) node.textContent = text;
     parent.append(node);
     return node;
+  }
+
+  function addIcon(node, path) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const shape = document.createElementNS(ns, 'path');
+    shape.setAttribute('d', path);
+    svg.append(shape);
+    node.prepend(svg);
   }
 
   function editorsWithData() {
@@ -249,7 +273,8 @@
     const label = pageLabel(version);
     const title = add(header, 'span', 'editor-url', label);
     title.title = label;
-    const pin = add(header, 'button', 'btn-pin', version.pinned ? '★ Pinned' : '☆ Pin');
+    const pin = add(header, 'button', 'btn-pin', version.pinned ? 'Pinned' : 'Pin');
+    addIcon(pin, 'm12 2 3 6.5 7 .9-5 5 1.15 7-6.15-3.3-6.15 3.3 1.15-7-5-5 7-.9Z');
     pin.setAttribute('aria-pressed', String(!!version.pinned));
     pin.title = 'Pinned versions stay in History until you remove them.';
     pin.addEventListener('click', async () => {
@@ -293,6 +318,9 @@
     restore.addEventListener('click', () => act({ id, version }, 'restore'));
     compare.addEventListener('click', () => act({ id, version }, 'compare'));
     const copy = add(actions, 'button', 'btn-copy', 'Copy text');
+    addIcon(restore, 'M3 5v6h6m-6-1a9 9 0 1 1 2 8');
+    addIcon(compare, 'M4 4h16v16H4ZM12 4v16');
+    addIcon(copy, 'M9 9h11v12H9ZM15 6V3H4v12h2');
     copy.addEventListener('click', () => copyText(version.text, preview));
   }
 

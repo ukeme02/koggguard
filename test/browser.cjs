@@ -50,13 +50,29 @@ async function checkSite(browser) {
     assert.equal(await page.inputValue('#draft'), 'A lost reply\nwith a second line.');
     await page.click('#reset');
     assert.notEqual(await page.inputValue('#draft'), 'A lost reply\nwith a second line.');
-    const download = page.waitForEvent('download');
-    await page.locator('a[download]').first().click();
-    const saved = await download;
-    assert.equal(saved.suggestedFilename(), 'koggguard-' + require('../manifest.json').version + '.zip');
+    const expected = ['koggguard-' + require('../manifest.json').version + '.zip',
+      'koggguard-windows-0.2.0.zip','koggguard-android-0.2.0.apk'];
+    const links = page.locator('.platform a[download]');
+    assert.equal(await links.count(),3);
+    for (const [i,name] of expected.entries()) {
+      const download = page.waitForEvent('download');
+      await links.nth(i).click();
+      const saved = await download;
+      assert.equal(saved.suggestedFilename(), name);
+      assert.deepEqual(readFileSync(await saved.path()), readFileSync(path.join('landing',name)));
+    }
+    const toggle = page.locator('.material');
+    if (await toggle.isVisible()) {
+      const original = await toggle.getAttribute('aria-pressed');
+      for (const pressed of [original === 'false',original === 'true']) {
+        await toggle.click();
+        assert.equal(await toggle.getAttribute('aria-pressed'),String(pressed));
+        const blur = await page.locator('.topbar').evaluate(el=>getComputedStyle(el).backdropFilter);
+        assert.equal(blur.includes('blur('),pressed);
+      }
+    }
     assert.equal(await page.locator('header .brand').innerText(), 'koggguard');
     assert.doesNotMatch(await page.locator('body').innerText(), /TypoGuard/i);
-    assert.deepEqual(readFileSync(await saved.path()), readFileSync(path.join('landing', saved.suggestedFilename())));
     for (const doc of ['support','privacy']) {
       await page.goto(new URL(doc+'.html',url).href);
       await page.evaluate(()=>document.fonts.ready);

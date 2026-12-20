@@ -40,7 +40,7 @@ $flags = @('/nologo','/optimize+','/warnaserror+','/platform:x64','/codepage:650
     "/win32icon:$icon","/resource:$root\icons\128.png,mark.png",
     "/resource:$PSScriptRoot\Theme.xaml,Theme.xaml","/resource:$PSScriptRoot\Main.xaml,Main.xaml",
     "/resource:$PSScriptRoot\Sync.xaml,Sync.xaml")
-$code = @("$PSScriptRoot\App.cs","$PSScriptRoot\Library.cs","$PSScriptRoot\Transfer.cs","$PSScriptRoot\SyncDialog.cs")
+$code = @("$PSScriptRoot\App.cs","$PSScriptRoot\Glass.cs","$PSScriptRoot\Library.cs","$PSScriptRoot\Transfer.cs","$PSScriptRoot\SyncDialog.cs")
 & $compiler @flags /target:winexe "/out:$program" @code
 if ($LASTEXITCODE -ne 0) { throw 'Windows compilation failed.' }
 Write-Output "Built $program"
@@ -52,7 +52,7 @@ if ($Test -or $Package) {
 }
 if ($Package) {
     Copy-Item -LiteralPath "$PSScriptRoot\README.md" -Destination "$bundle\README.md" -Force
-    $zip = Join-Path $native 'koggguard-windows-0.1.0.zip'
+    $zip = Join-Path $native 'koggguard-windows-0.2.0.zip'
     Compress-Archive -LiteralPath @($program, "$bundle\README.md") -DestinationPath $zip -Force
     Get-FileHash -LiteralPath $zip -Algorithm SHA256
 }

@@ -2,7 +2,7 @@
 
 **Implementation update** · December 2026
 
-Desktop beta 0.5.0 now includes the extension items below, plus deliberate text and screenshot clips and encrypted pin sync. The targets below remain product evaluation goals. Timing with real writers, independent privacy review and a live two-device test are still outstanding.
+Desktop beta 0.6.0 now includes the extension items below, plus deliberate text and screenshot clips and encrypted pin sync. The targets below remain product evaluation goals. Timing with real writers, independent privacy review and a live two-device test are still outstanding.
 
 A writer loses the middle of a long answer, starts again and then finds the older draft. The goal is to bring back just the missing paragraph without sacrificing the newer work. A second goal is to let the writer see exactly when a field is protected.
 
@@ -25,6 +25,6 @@ Before a store launch, test Gmail-style composers, rich text editors, forum repl
 
 See the [compatibility matrix](COMPATIBILITY.md) and [Chrome Web Store draft](STORE-LISTING.md). Repeat the editor workflows signed in, using test accounts and fictional data. Verify delivery through Chrome on two physical computers, including disconnect and recovery after a network interruption.
 
-The [Windows](../native/windows) and [Android](../native/android) developer previews support manual encrypted file exchange. Validate them on target hardware before public binary distribution. Check the Android share sheet, rotation, process restarts and file picker. Check the Windows shortcut on different keyboard layouts and high-DPI displays. Keep Android signing material private and plan production signing for both apps.
+The [Windows](../native/windows) and [Android](../native/android) developer previews support manual encrypted file exchange. The first downloadable developer builds are on the site. Validate them on target hardware before promoting them to stable releases. Check the Android share sheet, rotation, process restarts and file picker. Check the Windows shortcut on different keyboard layouts and high-DPI displays. Keep Android signing material private and plan production signing for both apps.
 
 Keep the beta free while evaluating the [Pro plan](PRO-PLAN.md).

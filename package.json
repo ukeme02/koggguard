@@ -1,6 +1,6 @@
 {
   "name": "koggguard",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "scripts": {
     "test": "node --test test/storage.test.cjs test/vault.test.cjs test/sync.test.cjs test/status.cjs && node scripts/build.cjs && node test/browser.cjs && node test/extension.cjs && node test/recovery.cjs && node test/library.cjs && node test/peer-profiles.cjs && node test/compatibility.cjs",

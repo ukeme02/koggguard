@@ -21,6 +21,14 @@ test('packaged Library protects drafts, clips, screenshots, backups and sync', {
   const base = 'chrome-extension://' + new URL(worker.url()).host;
   const page = await context.newPage();
   await page.setViewportSize({width:1280,height:950});
+  const display = async target => {
+    const client = await context.newCDPSession(target);
+    await client.send('Emulation.setEmulatedMedia',{features:[
+      {name:'prefers-reduced-transparency',value:'no-preference'},
+      {name:'prefers-reduced-motion',value:'reduce'},
+    ]});
+  };
+  await display(page);
   const local = () => worker.evaluate(() => chrome.storage.local.get(null));
   const until = async (fn,description) => {
     const deadline = Date.now()+7000;
@@ -62,6 +70,11 @@ test('packaged Library protects drafts, clips, screenshots, backups and sync', {
     await page.fill('#clipSearch','essay');
     assert.equal(await page.locator('#clipList article').count(),1);
     await go('privacy');
+    for (const mode of ['solid','glass','system']) {
+      await page.selectOption('#surface',mode);
+      await until(async () => (await local()).tg_surface===mode,'Appearance did not persist');
+      assert.equal(await page.locator('html').getAttribute('data-surface'), mode==='solid'?'solid':'glass');
+    }
     await click('#allowedOnly');
     await page.fill('#siteForm input','https://www.example.org/blog');
     await click('#siteForm button');
@@ -93,6 +106,7 @@ test('packaged Library protects drafts, clips, screenshots, backups and sync', {
     }
     await shot('vault');
     const popup = await context.newPage();
+    await display(popup);
     await popup.setViewportSize({width:450,height:650});
     await popup.goto(base+'/popup.html');
     await popup.locator('#editor-list .btn-pin').first().click();

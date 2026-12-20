@@ -1,11 +1,21 @@
 <resources>
     <style name="Notebook" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">#12604d</item>
+        <item name="android:colorAccent">#075c52</item>
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">#fbf9f2</item>
-        <item name="android:statusBarColor">#fbf9f2</item>
+        <item name="android:windowBackground">#f5faf6</item>
+        <item name="android:statusBarColor">#eff9f3</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:navigationBarColor">#fbf9f2</item>
+        <item name="android:navigationBarColor">#e6f6f4</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <style name="Sheet" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorAccent">#075c52</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
     </style>
 </resources>

@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>koggguard Recovery</title>
+  <link rel="icon" href="icons/48.png">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+  <div class="light" aria-hidden="true"></div>
   <header class="header">
-    <img src="icons/32.png" width="30" height="30" alt="">
+    <img src="icons/128.png" width="39" height="39" alt="">
     <div>
       <h1>koggguard</h1>
       <div id="stats" class="stats">Opening your drafts…</div>
@@ -19,27 +21,33 @@
   </header>
 
   <nav class="tabs" aria-label="Recovery">
-    <button class="tab-btn active" data-tab="editors">Editors</button>
-    <button class="tab-btn" data-tab="history">History</button>
-    <button class="tab-btn" data-tab="settings">Settings</button>
+    <button class="tab-btn active" data-tab="editors"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-7"/><path d="m9 15 1-4 9-9 3 3-9 9-4 1Z"/></svg>Editors</button>
+    <button class="tab-btn" data-tab="history"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3.4 9A9 9 0 1 1 4 16m8-9v5l3 2"/></svg>History</button>
+    <button class="tab-btn" data-tab="settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>Settings</button>
   </nav>
   <div class="feedback">
     <div id="popup-status" role="status" aria-live="polite"></div>
     <button id="btn-undo" class="hidden">Undo</button>
   </div>
   <div id="locked-state" class="empty-state hidden">
+    <div class="lens" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/><rect x="4" y="10" width="16" height="11" rx="3"/></svg></div>
     <h2>Your vault is locked</h2>
     <p>Unlock it to view and recover saved text.</p>
     <a class="library" href="library.html#vault" target="_blank" rel="noopener">Open vault</a>
   </div>
   <div class="empty-state hidden" id="empty-state">
+    <div class="lens" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 9h18m-14 4h10m-10 4h6"/></svg></div>
     <h2>No saved text yet</h2>
     <p>Enable capture in Settings, then type in a supported text box on an allowed site.</p>
+    <a class="library" href="library.html#privacy" target="_blank" rel="noopener">Manage protection ↗</a>
   </div>
   <div class="editor-list scroller" id="editor-list"></div>
   <div id="history-list" class="history-list hidden">
     <section id="filters" aria-label="Search drafts">
-      <input id="draft-search" type="search" aria-label="Find a phrase or website" placeholder="Find a phrase or website" spellcheck="false" autocomplete="off">
+      <div class="search">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input id="draft-search" type="search" aria-label="Find a phrase or website" placeholder="Find a phrase or website" spellcheck="false" autocomplete="off">
+      </div>
       <div class="filter-row">
         <select id="site-filter" aria-label="Website"><option value="">All sites</option></select>
         <input type="date" id="date-filter" aria-label="Saved on">
@@ -54,9 +62,12 @@
   </div>
 
   <div id="settings-panel" class="scroller hidden">
-    <label class="setting-row"><input type="checkbox" id="setting-capture-enabled"> Enable text capture</label>
+    <section>
+    <label class="setting-row">Enable text capture<input type="checkbox" id="setting-capture-enabled"></label>
     <p>Stores edited text, page addresses and times in this browser. Set allowed sites and optional encryption in the Library before enabling.</p>
     <p id="capture-policy"></p>
+    </section>
+    <section>
     <h2><label for="exclusion-input">Excluded sites</label></h2>
     <div class="exclusion-add">
       <input id="exclusion-input" type="text" placeholder="example.com or a page URL" autocomplete="off" spellcheck="false">
@@ -64,8 +75,8 @@
     </div>
     <div id="exclusion-list"></div>
     <p>Exclusions cover the whole domain and its subdomains. Existing drafts stay in History.</p>
-    <h2>Always excluded</h2>
-    <p id="protected-sites"></p>
+    <details><summary>Always excluded</summary><p id="protected-sites"></p></details>
+    </section>
     <a class="library" href="library.html" target="_blank" rel="noopener">Vault, sync, clipboard and privacy settings ↗</a>
   </div>
   <div class="history-actions hidden">

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "koggguard",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Save drafts locally as you type and recover lost text from supported web forms and editors.",
   "permissions": [
     "storage",

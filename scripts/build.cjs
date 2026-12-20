@@ -36,8 +36,20 @@ function build(folder, stable) {
 }
 build('extension',false);
 build('desktop',true);
+// Preserve previously released URLs. A normal build uses the reviewed,
+// versioned companions in the project. Refresh those only for a native release.
+const companions = ['koggguard-windows-0.2.0.zip','koggguard-android-0.2.0.apk'];
+if (process.argv.includes('--native')) {
+  for (const file of companions) fs.copyFileSync('dist/native/'+file,'landing/'+file);
+}
+const upgrade = path.basename(archiveBase) + '-upgrade.zip';
+const {createHash} = require('node:crypto');
+const checks = [filename,upgrade,...companions].map(f =>
+  createHash('sha256').update(fs.readFileSync('landing/'+f)).digest('hex')+'  '+f);
+fs.writeFileSync('landing/SHA256SUMS.txt', checks.join('\n')+'\n');
 const site = {};
-for (const name of ['index.html','privacy.html','support.html','share.png',path.basename(archiveBase) + '-upgrade.zip','site.css','site.js','swallow.png','mark.svg',filename,
+for (const name of ['index.html','privacy.html','support.html','share.png',upgrade,...companions,'SHA256SUMS.txt',
+  'koggguard-0.5.0.zip','koggguard-0.5.0-upgrade.zip','site.css','site.js','swallow.png','mark.svg',filename,
   'dm-sans-LICENSE.txt','newsreader-LICENSE.txt','dm-sans-latin-wght-normal.woff2',
   'newsreader-latin-wght-normal.woff2','newsreader-latin-wght-italic.woff2']) {
   site[name] = fs.readFileSync('landing/' + name);
