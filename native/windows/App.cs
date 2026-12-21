@@ -11,11 +11,16 @@ using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+#if UI
+// Exercise the real command handlers without opening dialogs or touching the system clipboard.
+using Clipboard = Koggguard.UiChecks.TestClipboard;
+using MessageBox = Koggguard.UiChecks.TestPrompts;
+#endif
 
 [assembly: AssemblyProduct("koggguard")]
 [assembly: AssemblyTitle("koggguard for Windows")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.2.1.0")]
+[assembly: AssemblyFileVersion("0.2.1.0")]
 
 namespace Koggguard
 {
@@ -222,7 +227,9 @@ namespace Koggguard
             var q = search.Text.Trim();
             var found = library.Items.Where(e => (filter == 0 || (filter == 2) == e.IsImage) && e.Matches(q)).ToList();
             list.ItemsSource = found;
-            list.SelectedItem = active;
+            // WPF ignores a SelectedItem outside ItemsSource, leaving the
+            // cancelled destination highlighted if the draft is filtered out.
+            list.SelectedItem = found.Contains(active) ? active : null;
             Get<StackPanel>("EmptyPane").Visibility = found.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
             Label("Empty").Text = found.Count > 0 ? "" : library.Items.Count == 0 ?
                 "Saved drafts and screenshots will appear here." : "No matches. Try a different search or filter.";
@@ -274,7 +281,16 @@ namespace Koggguard
                 Views.Failure(Window, e, "Could not save this item. Check local disk space and try again.");
                 return false;
             }
-            Reveal(item);
+            // Keep editing in place. Reopening would reset undo, caret,
+            // selection and the current search.
+            active = item;
+            previewing = false;
+            if (title.Text != item.Title) title.Text = item.Title;
+            initialTitle = title.Text;
+            initialBody = body.Text;
+            Refresh();
+            if (list.SelectedItem != null) list.ScrollIntoView(item);
+            Update();
             Status("Saved to your local library.");
             return true;
         }
@@ -329,6 +345,12 @@ namespace Koggguard
 
         void Copy(string text, byte[] image)
         {
+            // Enter in the picker can run even when Copy text is disabled.
+            if (image == null && String.IsNullOrEmpty(text))
+            {
+                Status("No text to copy. The clipboard is unchanged.");
+                return;
+            }
             try
             {
                 if (image != null) Clipboard.SetImage(Screenshots.Decode(image));

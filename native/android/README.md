@@ -1,6 +1,12 @@
 # koggguard for Android
 
-Version 0.2.0 is a native Android 8.0+ beta. This build uses the same app ID, signing identity and storage format as the local 0.1.0 beta. Install the update over that build to retain the library. Export important drafts first.
+Version 0.2.1 is a native Android 8.0+ beta. This patch keeps the 0.2.0 app ID and storage format. Install the signed update over that build to retain the library. Export important drafts first.
+
+## Draft recovery in 0.2.1
+
+When you leave the app during an autosave, newer edits queue behind the write already underway. The app reuses the first saved draft ID, including when you undo an edit before the original write finishes. A replacement activity waits for queued writes before reloading the library.
+
+During a configuration change, the app keeps the open editor and selection in memory. Incoming shared text still requires an explicit Save. A second share cannot replace a draft under review. Finish the current draft and share the second text again. The app keeps draft bodies out of Android’s saved-state bundle. If the system terminates the process, unconfirmed edits and unsaved shared text may be lost.
 
 ## Design and accessibility
 
@@ -40,17 +46,21 @@ Use PowerShell with JDK 17, Android platform 35 and Android build tools 35.0.1. 
 .\native\android\test.ps1
 ```
 
-The build uses aapt2, javac, D8, zipalign and apksigner. It verifies the APK before placing it at `dist/native/koggguard-android-0.2.0.apk`. Keep the development signing key and password in `dist/android-build` private and securely backed up. Never publish that directory. If the 0.1.0 APK is present, the build verifies that its signing certificate matches the new package before replacing the output. A fresh checkout without the original signing material generates a different identity. Plan a protected release-signing setup before distributing production updates.
+The build uses aapt2, javac, D8, zipalign and apksigner. It verifies the APK before placing it at `dist/native/koggguard-android-0.2.1.apk`. Keep the development signing key and password in `dist/android-build` private and securely backed up. Never publish that directory. If the 0.2.0 APK is present, the build verifies that its signing certificate matches the new package before replacing the output. A fresh checkout without the original signing material generates a different identity. Plan a protected release-signing setup before distributing production updates.
 
-The JVM test script downloads a checksum-pinned JSON library for desktop tests only. It produces an encrypted, synthetic `dist/native/android-test.koggguard` fixture. Use `-Fixture` with another synthetic file encrypted with `sample-interop-2026` to test import. Never use the test passphrase for real drafts.
+The JVM test script downloads a checksum-pinned JSON library for desktop tests only. It produces an encrypted, synthetic `dist/native/android-test.koggguard` fixture. Pass `-FixtureOutput` to choose another path. Use `-Fixture` with another synthetic file encrypted with `sample-interop-2026` to test import. Never use the test passphrase for real drafts.
 
 ## Verification scope
 
-The local build passed APK v2 and v3 signature checks, zip alignment and packaged manifest inspection. The original 0.1.0 certificate and new certificate matched. JVM tests covered 320 viewport and font-scale policy combinations, Unicode search previews, text search, Unicode and whitespace preservation, passphrase failure, altered data rejection, duplicate handling, skipped-item counts, size limits and import of synthetic browser and Windows exports.
+The 0.2.1 JVM regression tests hold the first insert open while a second edit is queued, then simulate an activity reload before either UI callback. They also cover undo during a write, Save during autosave, retry after failure, caret selection and the review of incoming text. The host suite also covers 320 viewport and font-scale policy combinations, Unicode search previews, text search, Unicode and whitespace preservation, passphrase failure, altered data rejection, duplicate handling, skipped-item counts, size limits and import of synthetic browser and Windows exports.
 
-**Device verification remains open.** Before a production release, run the following checks with synthetic text on physical devices or emulators.
+**Tested on one Android 16 phone.** The published 0.2.0 APK installed into an empty library. An autosaved draft and an accepted share both survived an app restart and an in-place update to the 0.2.1 APK. Both APKs passed signature checks and used the same certificate. We also verified that canceling export left both drafts in place and that deletion persisted after restarting.
 
-- Test a fresh install and an in-place update. Share, discard, save, search, copy, edit, rotate and relaunch on Android 8 and Android 15 or newer.
-- Verify the Android Keystore-backed database survives app restarts, device locking and a signed update. Confirm deletion removes the selected draft.
+To repeat the single-version test, use PowerShell 7 and one dedicated, authorized USB test device. Start with the empty library open, in portrait mode, with the phone unlocked. From the repository root, run `./test/android-device.ps1` with `adb.exe` on your PATH, or provide its location with `-Adb`. Keep the phone idle until it finishes. The script uses UI Automator, enters synthetic text and restarts the app. It checks each generated draft before deleting it. It stops if the initial library is populated or if the expected screen is unavailable. An interruption can leave sample drafts beginning with `KGTest`.
+
+**Remaining device checks**
+
+- Repeat installation, updating and editing on Android 8 and other supported versions. Check rotation and clipboard behavior on a dedicated test device.
+- Check the Android Keystore-backed database after locking and unlocking the device.
 - Review tablet, landscape and split-screen layouts. Check the soft keyboard, gesture navigation, TalkBack, large type, disabled animation scales and blur fallback. Test long multilingual drafts, interrupted saves and storage-full errors.
 - Open an encrypted backup in the document picker, verify the preview and cancel it. Repeat with an incorrect passphrase, a duplicate and an image clip. Merge and export, then open the result on a second device.

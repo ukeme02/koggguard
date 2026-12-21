@@ -52,7 +52,7 @@ if ($Test -or $Package) {
 }
 if ($Package) {
     Copy-Item -LiteralPath "$PSScriptRoot\README.md" -Destination "$bundle\README.md" -Force
-    $zip = Join-Path $native 'koggguard-windows-0.2.0.zip'
+    $zip = Join-Path $native 'koggguard-windows-0.2.1.zip'
     Compress-Archive -LiteralPath @($program, "$bundle\README.md") -DestinationPath $zip -Force
     Get-FileHash -LiteralPath $zip -Algorithm SHA256
 }

@@ -1,4 +1,4 @@
 ca9fb5361c650da25661afcb6dffb031423de44acaf6efec7745cd970f0d36df  koggguard-0.6.0.zip
 b7506e149c2b0d2708f079ef4e14bc9ccec87a7db17f22e1fa8638b9d1fe965e  koggguard-0.6.0-upgrade.zip
-f35bb74993535b9d323df7f39646adec0eda77304670a0948169d40c7b1192e6  koggguard-windows-0.2.0.zip
-c1865ba2fb8c64164f497c4a5302014ed6f5265e6f6edadf30d56fab9826d72d  koggguard-android-0.2.0.apk
+58170225199b9cb1a380fad497bf48f5ab74038a736fa5058fd8699440f09072  koggguard-windows-0.2.1.zip
+c954cf59aa392d157bf2066c4b3c408835aa72123ec283c4fe9c59ad4de2ae74  koggguard-android-0.2.1.apk

@@ -1,6 +1,12 @@
-# koggguard for Windows · 0.2.0 beta
+# koggguard for Windows · 0.2.1 beta
 
 Keep drafts, clipboard text and screenshots in one local library. This is a portable, unsigned x64 Windows app for PCs with .NET Framework 4.8 or newer. The browser extension is separate.
+
+## Updating from 0.2.0
+
+Save your work and close koggguard before opening the new executable. Under the same Windows account, the app opens your existing local library.
+
+This patch keeps your current text selection and search in place when you save. Cancelling a draft switch clears the rejected selection even when a search hides the draft you’re editing. Pressing Enter on an empty draft leaves the clipboard unchanged.
 
 ## Get started
 
@@ -53,4 +59,4 @@ Run these commands in PowerShell from the repository root on 64-bit Windows with
 .\native\windows\build.ps1 -Package
 ```
 
-The executable is under `dist\native\windows-build\koggguard`. The package step also runs the tests and creates `dist\native\koggguard-windows-0.2.0.zip`. The test executable and synthetic transfer files stay outside the ZIP. Tests use a disposable local library, a synthetic PNG and offscreen WPF views. The browser and Android fixture checks run when the corresponding synthetic files are present in `dist\native`. Preview screenshots in that folder are generated from the same views, including glass, solid and high contrast layouts. A hidden native handle tests system backdrop setup or fallback. Physical keyboard shortcuts and live clipboard interaction need a separate desktop check.
+The executable is under `dist\native\windows-build\koggguard`. The package step also runs the tests and creates `dist\native\koggguard-windows-0.2.1.zip`. The test executable and synthetic transfer files stay outside the ZIP. Tests use a disposable local library, a synthetic PNG, simulated clipboard and dialog responses, and offscreen WPF views. The browser and Android fixture checks run when the corresponding synthetic files are present in `dist\native`. Preview screenshots in that folder are generated from the same views, including glass, solid and high contrast layouts. A hidden native handle tests system backdrop setup or fallback. Physical keyboard shortcuts and live clipboard interaction need a separate desktop check.

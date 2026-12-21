@@ -38,7 +38,7 @@ build('extension',false);
 build('desktop',true);
 // Preserve previously released URLs. A normal build uses the reviewed,
 // versioned companions in the project. Refresh those only for a native release.
-const companions = ['koggguard-windows-0.2.0.zip','koggguard-android-0.2.0.apk'];
+const companions = ['koggguard-windows-0.2.1.zip','koggguard-android-0.2.1.apk'];
 if (process.argv.includes('--native')) {
   for (const file of companions) fs.copyFileSync('dist/native/'+file,'landing/'+file);
 }
@@ -49,6 +49,7 @@ const checks = [filename,upgrade,...companions].map(f =>
 fs.writeFileSync('landing/SHA256SUMS.txt', checks.join('\n')+'\n');
 const site = {};
 for (const name of ['index.html','privacy.html','support.html','share.png',upgrade,...companions,'SHA256SUMS.txt',
+  'koggguard-windows-0.2.0.zip','koggguard-android-0.2.0.apk',
   'koggguard-0.5.0.zip','koggguard-0.5.0-upgrade.zip','site.css','site.js','swallow.png','mark.svg',filename,
   'dm-sans-LICENSE.txt','newsreader-LICENSE.txt','dm-sans-latin-wght-normal.woff2',
   'newsreader-latin-wght-normal.woff2','newsreader-latin-wght-italic.woff2']) {

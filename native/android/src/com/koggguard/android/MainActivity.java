@@ -53,7 +53,8 @@ import java.util.function.Consumer;
 /** A single-task editor. Only explicit user actions can copy, import or export text. */
 public final class MainActivity extends Activity {
     private static final int WRAP = -2, FILL = -1, IMPORT = 300, MERGE = 301, EXPORT = 302;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // The replacement activity must read only after the preceding saves and connection close.
+    private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final List<Draft> library = new ArrayList<>();
     private final HashSet<Long> selection = new HashSet<>();
     private Notebook db;
@@ -63,9 +64,11 @@ public final class MainActivity extends Activity {
     private Button transferAction, newAction;
     private boolean iconsVisible;
     private ProgressBar progress;
-    private boolean loaded, busy, choosing;
+    private boolean loaded, busy, choosing, picking;
     private Dialog modal;
     private Draft current;
+    private EditorSession session;
+    private EditorSession.Resume resume;
     private TextView editorState;
     private EditText editor;
     private boolean received, saveFailed;
@@ -104,34 +107,71 @@ public final class MainActivity extends Activity {
         root.addView(screen, FILL, FILL);
         screen.addView(label("Opening your drafts…", 19, TEAL));
         db = new Notebook(getApplicationContext());
-        load(state == null ? 0 : state.getLong("editing"));
+        picking = state != null && state.getBoolean("picking");
+        resume = (EditorSession.Resume)getLastNonConfigurationInstance();
+        if (resume == null) resume = new EditorSession.Resume(state == null ? 0 : state.getLong("editing"));
+        Intent launch = getIntent();
+        if (Intent.ACTION_SEND.equals(launch.getAction())) {
+            setIntent(new Intent(Intent.ACTION_MAIN));
+            // Android may deliver the original launch intent again on task restoration.
+            if (state == null && (launch.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0)
+                acceptShare(launch);
+        }
+        load();
     }
 
-    private void load(long editing) {
+    private void load() {
         run(db::read, result -> {
             loaded = true;
             library.addAll(result);
             showLibrary(false);
-            if (Intent.ACTION_SEND.equals(getIntent().getAction())) acceptShare(getIntent());
-            else for (Draft draft : library) if (editing == draft.id) { edit(draft, false); break; }
+            EditorSession.Resume pending = resume;
+            resume = null;
+            restore(pending);
         }, () -> {
             reset();
             screen.addView(title("Library unavailable"));
             screen.addView(label("Unlock the device and try again. Existing drafts have not been replaced.", 16, MUTED));
-            screen.addView(button("Try again", true, () -> load(editing)));
+            screen.addView(button("Try again", true, this::load));
         });
     }
 
+    private void restore(EditorSession.Resume pending) {
+        String shared = pending.takeShare();
+        if (shared != null) {
+            edit(new Draft(0, shared, 0), true);
+            return;
+        }
+        long id = pending.id();
+        Draft draft = null;
+        if (id == 0 && pending.session != null) draft = pending.session.stored();
+        else for (Draft saved : library) if (saved.id == id) { draft = saved; break; }
+        if (draft == null) return; // A confirmed deletion may have finished during recreation.
+        edit(draft, pending.session != null && pending.session.needsReview());
+        if (pending.text == null) return;
+        if (!pending.text.equals(draft.text)) editor.setText(pending.text);
+        int length = editor.length();
+        editor.setSelection(Math.max(0, Math.min(length, pending.start)),
+                Math.max(0, Math.min(length, pending.end)));
+    }
+
+    @Override public Object onRetainNonConfigurationInstance() {
+        if (editor == null) return resume;
+        return new EditorSession.Resume(session, editor.getText().toString(),
+                editor.getSelectionStart(), editor.getSelectionEnd());
+    }
+
     @Override protected void onSaveInstanceState(Bundle out) {
-        if (current != null) out.putLong("editing", current.id);
+        if (session != null) out.putLong("editing", session.stored().id);
+        else if (resume != null) out.putLong("editing", resume.id());
+        out.putBoolean("picking", picking);
         super.onSaveInstanceState(out);
     }
 
     @Override protected void onNewIntent(Intent incoming) {
         super.onNewIntent(incoming);
         if (!Intent.ACTION_SEND.equals(incoming.getAction())) return;
-        if (!loaded && busy) { setIntent(incoming); return; }
-        if (!loaded || busy || editor != null || choosing || (modal != null && modal.isShowing())) {
+        if ((loaded && busy) || picking || editor != null || choosing || (modal != null && modal.isShowing())) {
             notice("Finish the current task, then share the text again.");
             return;
         }
@@ -139,17 +179,24 @@ public final class MainActivity extends Activity {
     }
 
     private void acceptShare(Intent intent) {
-        setIntent(new Intent(Intent.ACTION_MAIN));
         String value;
         try {
             CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
             value = text != null && "text/plain".equals(intent.getType()) ? text.toString() : null;
         } catch (RuntimeException e) { value = null; }
         if (!Transfer.valid(value)) { notice("Share plain text up to 131,072 characters."); return; }
+        if (!loaded) {
+            if (!resume.offerShare(value)) notice("Finish the current draft, then share this text again.");
+            return;
+        }
         edit(new Draft(0, value, 0), true);
     }
 
     @Override public void onBackPressed() {
+        if (editor != null && session.writing() && Transfer.valid(editor.getText().toString())) {
+            save(true);
+            return;
+        }
         if (busy) { notice("Please wait for this operation to finish."); return; }
         if (!loaded) { finish(); return; }
         if (editor != null) {
@@ -163,7 +210,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        if (editor != null && !received && !busy && !saveFailed && Transfer.valid(editor.getText().toString())) save(false);
+        if (editor != null && !received && !saveFailed && Transfer.valid(editor.getText().toString())) save(false);
         super.onPause();
     }
 
@@ -171,14 +218,25 @@ public final class MainActivity extends Activity {
         if (editor != null) editor.removeCallbacks(autosave);
         if (modal != null) modal.dismiss();
         worker.execute(db::close);
-        worker.shutdown();
         super.onDestroy();
     }
 
     private <T> void run(Callable<T> work, Consumer<T> success, Runnable failed) {
         if (busy) return;
-        busy = true;
-        progress.setVisibility(View.VISIBLE);
+        setBusy(true);
+        submit(work, result -> {
+            setBusy(false);
+            if (result == null) failed.run();
+            else success.accept(result);
+        });
+    }
+
+    private void setBusy(boolean value) {
+        busy = value;
+        progress.setVisibility(value ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    private <T> void submit(Callable<T> work, Consumer<T> finished) {
         worker.execute(() -> {
             T value = null;
             try { value = work.call(); }
@@ -186,10 +244,7 @@ public final class MainActivity extends Activity {
             T result = value;
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
-                busy = false;
-                progress.setVisibility(View.INVISIBLE);
-                if (result == null) failed.run();
-                else success.accept(result);
+                finished.accept(result);
             });
         });
     }
@@ -421,6 +476,7 @@ public final class MainActivity extends Activity {
     private void showLibrary(boolean selecting) {
         reset();
         current = null;
+        session = null;
         editor = null;
         received = false;
         choosing = selecting;
@@ -626,6 +682,7 @@ public final class MainActivity extends Activity {
     private void edit(Draft draft, boolean share) {
         reset();
         current = draft;
+        session = new EditorSession(draft, share);
         received = share;
         saveFailed = false;
         LinearLayout bar = row();
@@ -636,7 +693,10 @@ public final class MainActivity extends Activity {
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         bar.addView(name,wide());
-        bar.addView(button("Save",true,() -> save(true)));
+        Button done = button("Save",true,() -> save(true));
+        // A tap during a background write must queue the current text, not be ignored.
+        done.setOnClickListener(v -> save(true));
+        bar.addView(done);
         screen.addView(bar);
         editor = field("Start writing…",true);
         editor.setGravity(Gravity.TOP | Gravity.START);
@@ -660,8 +720,11 @@ public final class MainActivity extends Activity {
         last.setMarginStart(dp(9));
         footer.addView(iconButton(R.drawable.ic_delete,"Delete draft",WARNING,this::delete),last);
         screen.addView(footer);
-        watch(editor, () -> {
+        EditText source = editor;
+        watch(source, () -> {
+            if (editor != source) return;
             editor.removeCallbacks(autosave);
+            saveFailed = false;
             if (editor.length() > Transfer.MAX_CHARS) editorState.setText("Too long to save");
             else if (received) editorState.setText("Tap Save to keep this text.");
             else {
@@ -688,7 +751,7 @@ public final class MainActivity extends Activity {
     }
 
     private void save(boolean leave) {
-        if (editor == null || busy || (received && !leave)) return;
+        if (editor == null || (busy && !session.writing()) || (received && !leave)) return;
         editor.removeCallbacks(autosave);
         String text = editor.getText().toString();
         if (!Transfer.valid(text)) {
@@ -696,7 +759,7 @@ public final class MainActivity extends Activity {
             if (leave) notice("Enter 1 to 131,072 characters.");
             return;
         }
-        if (current.id != 0 && current.text.equals(text)) {
+        if (!session.writing() && current.id != 0 && current.text.equals(text)) {
             if (leave) showLibrary(false);
             else editorState.setText("Saved on device");
             return;
@@ -709,23 +772,36 @@ public final class MainActivity extends Activity {
             editorState.setText("Library full");
             return;
         }
+        EditorSession target = session;
+        EditorSession.Write request = target.request(text, leave);
+        if (leave) editor.setEnabled(false);
+        if (request == null) return; // The same revision is already queued.
         editorState.setText("Saving…");
-        Draft next = new Draft(current.id, text, System.currentTimeMillis());
-        run(() -> db.save(next), saved -> {
-            library.remove(current);
-            library.add(0, saved);
-            current = saved;
+        setBusy(true);
+        submit(() -> target.persist(request, db::save), saved -> {
+            if (target != session) return;
+            if (saved != null) {
+                library.remove(current);
+                library.add(0, saved);
+                current = saved;
+            }
+            if (!target.complete(request)) return;
+            setBusy(false);
+            editor.setEnabled(true);
+            if (saved == null) {
+                saveFailed = true;
+                notice("Save failed. Copy your edits or retry.");
+                editorState.setText("Save failed");
+                return;
+            }
             saveFailed = false;
             received = false;
             if (!editor.getText().toString().equals(text)) {
                 editorState.setText("Unsaved edits");
+                editor.removeCallbacks(autosave);
                 editor.postDelayed(autosave, 500);
-            } else if (leave) showLibrary(false);
+            } else if (request.leave) showLibrary(false);
             else editorState.setText("Saved on device");
-        }, () -> {
-            saveFailed = true;
-            notice("Save failed. Copy your edits or retry.");
-            editorState.setText("Save failed");
         });
     }
 
@@ -734,13 +810,18 @@ public final class MainActivity extends Activity {
         confirm("Delete this draft?", "This removes it from this device, including the latest edits.",
                 "Delete", () -> {
             if (current.id == 0) { showLibrary(false); return; }
+            editor.setEnabled(false);
             run(() -> { db.delete(current.id); return true; }, ok -> {
                 library.remove(current);
                 showLibrary(false);
-            }, () -> notice("Could not delete this draft."));
+            }, () -> {
+                editor.setEnabled(true);
+                if (!received) editor.postDelayed(autosave, 750);
+                notice("Could not delete this draft.");
+            });
         });
         modal.setOnDismissListener(dialog -> {
-            if (editor != null && !received && !busy) editor.postDelayed(autosave, 750);
+            if (!isDestroyed() && editor != null && !received && !busy) editor.postDelayed(autosave, 750);
         });
     }
 
@@ -777,8 +858,10 @@ public final class MainActivity extends Activity {
         picker.setType(action == EXPORT ? "application/octet-stream" : "*/*");
         if (action == EXPORT)
             picker.putExtra(Intent.EXTRA_TITLE, "koggguard-" + System.currentTimeMillis() + ".koggguard");
+        picking = true;
         try { startActivityForResult(picker, action); }
         catch (RuntimeException error) {
+            picking = false;
             pendingFile = null;
             notice("No document picker available.");
         }
@@ -786,6 +869,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int action, int result, Intent data) {
         super.onActivityResult(action, result, data);
+        picking = false;
         if (result != RESULT_OK || data == null || data.getData() == null) {
             pendingFile = null;
             return;

@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force -Path "$work\classes","$work\gen","$work\dex
 $Jdk = (Resolve-Path $Jdk).Path
 $Tools = (Resolve-Path $Tools).Path
 $Platform = (Resolve-Path $Platform).Path
-$apk = "$out\koggguard-android-0.2.0.apk"
+$apk = "$out\koggguard-android-0.2.1.apk"
 $identity = "$cache\development.p12"
 $pass = "$cache\key-password.txt"
 $prevJdk = $env:JAVA_HOME
@@ -45,7 +45,7 @@ try {
     Invoke-BuildTool "$Tools\zipalign.exe" -c 4 "$work\signed.apk"
     $apkInfo = & "$Tools\aapt2.exe" dump badging "$work\signed.apk"
     if ($LASTEXITCODE -or ($apkInfo -match '^uses-permission') -or
-        !($apkInfo -match "name='com.koggguard.android' versionCode='2' versionName='0.2.0'") -or
+        !($apkInfo -match "name='com.koggguard.android' versionCode='3' versionName='0.2.1'") -or
         !($apkInfo -match "minSdkVersion:'26'") -or !($apkInfo -match "targetSdkVersion:'35'")) {
         throw 'Unexpected version, SDK or permissions in APK'
     }
@@ -55,7 +55,7 @@ try {
         !($manifest -match 'allowBackup.*false')) {
         throw 'Missing share target, launcher or backup setting'
     }
-    $previous = "$out\koggguard-android-0.1.0.apk"
+    $previous = "$out\koggguard-android-0.2.0.apk"
     if (Test-Path -LiteralPath $previous) {
         $previousId = & "$Jdk\bin\java.exe" -jar "$Tools\lib\apksigner.jar" verify --print-certs $previous
         if ($LASTEXITCODE) { throw 'Invalid previous APK' }
@@ -63,11 +63,11 @@ try {
         $signer = '^Signer #1 certificate SHA-256 digest: '
         if ($LASTEXITCODE -or !($previousId -match $signer) -or
                 (($previousId -match $signer)[0] -ne ($nextId -match $signer)[0])) {
-            throw 'Signing certificate changed between 0.1.0 and 0.2.0'
+            throw 'Signing certificate changed between 0.2.0 and 0.2.1'
         }
-        Write-Output 'PASS 0.1.0 signing identity preserved'
+        Write-Output 'PASS 0.2.0 signing identity preserved'
     }
-    Write-Output 'PASS 0.2.0 version, SDK, permissions, share target, backup and launcher checks'
+    Write-Output 'PASS 0.2.1 version, SDK, permissions, share target, backup and launcher checks'
     Copy-Item -LiteralPath "$work\signed.apk" -Destination $apk -Force
     Get-FileHash $apk
 } finally {

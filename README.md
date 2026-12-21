@@ -48,7 +48,7 @@ Enable browser extension sync on both desktops under the same account. Confirm b
 
 [Download Windows and Android](https://ukeme02.github.io/koggguard/#install) · [Published checksums](https://ukeme02.github.io/koggguard/SHA256SUMS.txt)
 
-The Windows ZIP contains an unsigned portable application. The Android APK is signed with a development key. Device testing is pending. Keep your own copies of important writing.
+The Windows ZIP contains an unsigned portable application. The Android APK is signed with a development key. On one Android 16 phone, two sample drafts survived an in-place update from 0.2.0 to 0.2.1. See [test coverage](docs/COMPATIBILITY.md#native-apps) for the checks and remaining gaps. Keep your own copies of important writing.
 
 - [Windows](native/windows/README.md) provides a desktop library, a shortcut picker, an editor and explicit clipboard previews.
 - [Android](native/android/README.md) accepts shared text, works offline and lets you search saved drafts.

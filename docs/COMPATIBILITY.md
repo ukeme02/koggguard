@@ -48,9 +48,15 @@ These observations leave authenticated web-app editing, expired logins, actual c
 - Repeated clear operations preserve deletion barriers against delayed writes in the same live worker. Tests cover per-field and global clears. The worker also rechecks site policy, the vault lock and storage limits.
 - This is a developer review and a set of regression checks. Independent privacy review and broader device testing remain open.
 
+## Native apps
+
+On one Android 16 phone, a fresh installation of the published 0.2.0 APK saved an autosaved draft and an explicitly accepted text share. Both opened after a process restart and the signed update to 0.2.1. On 0.2.1 the [device test](../test/android-device.ps1) verified repeated autosave, recovery after process restart, accepting and discarding shares, protecting an open editor from a new share, search, canceling export and deleting only the selected test draft. The app used its real Keystore-backed database. The installed APK matched the download by SHA-256. The test used Android text intents and synthetic drafts. No personal writing, clipboard data or document providers were involved.
+
+The Windows 0.2.1 build passed 45 checks using a disposable library. They cover canceled switches while filtering, keeping the cursor and search in place when saving, and handling Enter on an empty draft. Clipboard and dialog responses were simulated. A real Windows global shortcut, live clipboard use, older Android versions and transfer through a phone’s document picker remain unverified.
+
 ## Companion file exchange
 
-The packaged extension exported pinned text without site links or unrelated clips. In a separate fresh Chromium profile, its backup reader decrypted the synthetic Android and Windows exports, displayed both items in each and saved an item from each file without enabling page capture. Windows and Android test code also read a common browser-format fixture and each other’s encrypted exports. The Android checks ran on a desktop JVM. This tests file compatibility separately from the unverified Android UI, Android Keystore on a device, Windows global shortcut and live system clipboard.
+The packaged extension exported pinned text without site links or unrelated clips. In a separate fresh Chromium profile, its backup reader decrypted the synthetic Android and Windows exports, displayed both items in each and saved an item from each file without enabling page capture. Windows and Android test code also read a common browser-format fixture and each other’s encrypted exports. The Android file format checks ran on a desktop JVM. The phone test covered selecting drafts for export and canceling before choosing a file.
 
 The two-profile Chrome test exchanged encrypted pins in both directions and rejected a wrong passphrase. It copies the browser sync area between two running profiles to model delivery. Neither profile signs into an account.
 

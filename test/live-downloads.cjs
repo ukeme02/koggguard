@@ -5,6 +5,12 @@ const {createHash}=require('node:crypto');
 const root='https://ukeme02.github.io/koggguard/';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 (async()=>{
+ const manifest=fs.readFileSync('landing/SHA256SUMS.txt','utf8').replaceAll('\r','');
+ const expected=new Map(manifest.trim().split('\n').map(line=>{
+   const [sum,filename]=line.split('  ');
+   return [filename,sum];
+ }));
+ assert.equal(expected.size,4);
  const browser=await chromium.launch();
  try {
  const ctx=await browser.newContext({viewport:{width:1366,height:850}});
@@ -34,13 +40,17 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex');
     await link.click();
     const item=await download;
     const sum=hash(fs.readFileSync(await item.path()));
-    assert.equal(sum,hash(fs.readFileSync('landing/'+item.suggestedFilename())));
+    const name=item.suggestedFilename();
+    assert.equal(sum,expected.get(name),'Unexpected or stale download '+name);
+    assert.equal(sum,hash(fs.readFileSync('landing/'+name)));
+    expected.delete(name);
     console.log('Published file matches verified package',item.suggestedFilename(),sum);
    }
  }
+ assert.deepEqual([...expected.keys()],[],'Missing published downloads');
  const sums=await ctx.request.get(root+'SHA256SUMS.txt');
  assert.equal(sums.status(),200);
- assert.equal((await sums.text()).replaceAll('\r',''),fs.readFileSync('landing/SHA256SUMS.txt','utf8').replaceAll('\r',''));
+ assert.equal((await sums.text()).replaceAll('\r',''),manifest);
  await page.setViewportSize({width:375,height:810});
  for(const doc of ['index.html','support.html','privacy.html']){
    await page.goto(root+doc);

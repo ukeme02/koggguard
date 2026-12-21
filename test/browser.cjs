@@ -51,7 +51,7 @@ async function checkSite(browser) {
     await page.click('#reset');
     assert.notEqual(await page.inputValue('#draft'), 'A lost reply\nwith a second line.');
     const expected = ['koggguard-' + require('../manifest.json').version + '.zip',
-      'koggguard-windows-0.2.0.zip','koggguard-android-0.2.0.apk'];
+      'koggguard-windows-0.2.1.zip','koggguard-android-0.2.1.apk'];
     const links = page.locator('.platform a[download]');
     assert.equal(await links.count(),3);
     for (const [i,name] of expected.entries()) {

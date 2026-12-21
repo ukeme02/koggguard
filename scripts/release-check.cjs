@@ -49,7 +49,7 @@ fs.writeFileSync(file('-submission-kit'),zipSync(kit,{level:9}));
 console.log('Verified store, desktop and upgrade archives, submission kit, site and branding for', prefix);
 const files = [file(''),file('-upgrade'),file('-store'),file('-submission-kit'),'dist/koggguard-site.zip'];
 if(process.argv.includes('--native')) {
-  for(const f of ['koggguard-android-0.2.0.apk','koggguard-windows-0.2.0.zip']) {
+  for(const f of ['koggguard-android-0.2.1.apk','koggguard-windows-0.2.1.zip']) {
     const target='dist/native/'+f;
     assert.equal(hash(read(target)),hash(site[f]),'Different public artifact for '+f);
     const entries=Object.keys(unzipSync(read(target)));
